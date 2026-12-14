@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodePlay JP - ブラウザで試せるHTML/CSS/JSサンドボックス</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            vscode: {
+              bg: '#1e1e1e',
+              sidebar: '#252526',
+              header: '#2d2d2d',
+              border: '#3e3e42',
+              active: '#37373d',
+              accent: '#007acc',
+              accentHover: '#0062a3',
+              text: '#cccccc',
+              textMuted: '#858585',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* カスタムスクロールバーとエディタ用の調整 */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #1e1e1e;
+      color: #cccccc;
+      overflow: hidden;
+      user-select: none;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e1e1e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #424242;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4f4f4f;
+    }
+
+    /* エディタ領域の行番号とテキストエリアの完全同期 */
+    .editor-wrapper {
+      position: relative;
+      display: flex;
+      height: 100%;
+      width: 100%;
+      background-color: #1e1e1e;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .line-numbers {
+      width: 48px;
+      padding: 12px 8px 12px 4px;
+      text-align: right;
+      color: #6e7681;
+      background-color: #1e1e1e;
+      border-right: 1px solid #2d2d2d;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .code-textarea {
+      flex: 1;
+      padding: 12px 16px;
+      background-color: transparent;
+      color: #d4d4d4;
+      border: none;
+      outline: none;
+      resize: none;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+      -moz-tab-size: 2;
+      user-select: text;
+      caret-color: #569cd6;
+    }
+    .code-textarea::selection {
+      background-color: rgba(38, 79, 120, 0.7);
+    }
+
+    /* リサイズハンドル */
+    .resizer-x {
+      width: 5px;
+      cursor: col-resize;
+      background-color: #2d2d2d;
+      transition: background-color 0.15s;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+    .resizer-x:hover, .resizer-x.active {
+      background-color: #007acc;
+    }
+    .resizer-y {
+      height: 5px;
+      cursor: row-resize;
+      background-color: #2d2d2d;
+      transition: background-color 0.15s;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+    .resizer-y:hover, .resizer-y.active {
+      background-color: #007acc;
+    }
+
+    @media (max-width: 767px) {
+      .resizer-x {
+        width: 100%;
+        height: 5px;
+        cursor: row-resize;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- トップヘッダー / ツールバー -->
+  <header class="h-13 bg-vscode-header border-b border-vscode-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
+    <!-- 左側: ロゴ & テンプレート選択 -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 text-white font-bold tracking-tight">
+        <div class="w-7 h-7 rounded-lg bg-vscode-accent flex items-center justify-center shadow-sm">
+          <i data-lucide="code-2" class="w-4 h-4 text-white"></i>
+        </div>
+        <span class="text-sm sm:text-base">CodePlay <span class="text-vscode-accent font-normal text-xs">JP</span></span>
+      </div>
+
+      <div class="h-5 w-[1px] bg-vscode-border hidden sm:block"></div>
+
+      <!-- プリセットテンプレート選択 -->
+      <div class="relative flex items-center">
+        <label for="template-select" class="sr-only">テンプレート選択</label>
+        <select id="template-select" title="サンプルテンプレートを読み込む"
+          class="bg-vscode-sidebar text-vscode-text text-xs sm:text-sm rounded-md border border-vscode-border px-2.5 py-1.5 pr-7 focus:outline-none focus:border-vscode-accent cursor-pointer hover:bg-vscode-active transition">
+          <option value="basic">📄 基本テンプレート</option>
+          <option value="counter">⚡ DOM操作 & カウンター</option>
+          <option value="canvas">🎨 Canvas 描画テスト</option>
+          <option value="fetch">🌐 非同期処理 & JSON表示</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 右側: アクションボタン群 -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- 自動実行トグル -->
+      <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-vscode-sidebar border border-vscode-border text-xs cursor-pointer hover:bg-vscode-active transition" title="コード入力時に自動でプレビューを更新します">
+        <input type="checkbox" id="auto-run-toggle" checked class="accent-[#007acc] rounded cursor-pointer">
+        <span class="hidden md:inline">自動実行</span>
+        <span class="md:hidden">自動</span>
+      </label>
+
+      <!-- 手動実行ボタン -->
+      <button id="run-btn" title="コードを実行 (Ctrl + Enter / Cmd + Enter)"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+        <span>実行</span>
+      </button>
+
+      <!-- リセットボタン -->
+      <button id="reset-btn" title="現在のテンプレートの初期状態に戻す"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-vscode-sidebar hover:bg-vscode-active border border-vscode-border text-vscode-text text-xs sm:text-sm transition cursor-pointer">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">リセット</span>
+      </button>
+
+      <!-- HTMLダウンロードボタン -->
+      <button id="download-btn" title="HTML/CSS/JSを1つのHTMLファイルとして保存"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-vscode-accent hover:bg-vscode-accentHover text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">HTMLをダウンロード</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- トースト通知エリア (alert代わり) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- リサイズ時のiframeイベント遮断用オーバーレイ -->
+  <div id="drag-overlay" class="fixed inset-0 z-40 hidden cursor-col-resize"></div>
+
+  <!-- メインワークスペース (分割ペイン) -->
+  <main id="workspace" class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- 左ペイン: コードエディタ領域 -->
+    <section id="editor-pane" class="flex flex-col bg-vscode-bg w-full md:w-1/2 h-1/2 md:h-full overflow-hidden">
+      <!-- エディタタブバー & Single HTMLモード切替 -->
+      <div class="h-10 bg-vscode-sidebar border-b border-vscode-border flex items-center justify-between px-2 shrink-0">
+        <!-- 3分割モード用タブ -->
+        <div id="split-tabs" class="flex items-center gap-1 h-full">
+          <button data-tab="html" class="editor-tab active h-full px-3 flex items-center gap-1.5 text-xs font-medium border-t-2 border-vscode-accent bg-vscode-bg text-white transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+            HTML
+          </button>
+          <button data-tab="css" class="editor-tab h-full px-3 flex items-center gap-1.5 text-xs font-medium border-t-2 border-transparent text-vscode-textMuted hover:text-vscode-text hover:bg-vscode-active/50 transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            CSS
+          </button>
+          <button data-tab="js" class="editor-tab h-full px-3 flex items-center gap-1.5 text-xs font-medium border-t-2 border-transparent text-vscode-textMuted hover:text-vscode-text hover:bg-vscode-active/50 transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+            JavaScript
+          </button>
+        </div>
+
+        <!-- Single HTML モード時のタイトル表示 -->
+        <div id="single-tab-label" class="hidden items-center gap-1.5 px-3 text-xs font-medium text-white">
+          <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+          <span>index.html (単一HTMLモード)</span>
+        </div>
+
+        <!-- モード切替 & フォーマット補助 -->
+        <div class="flex items-center gap-2">
+          <button id="single-mode-toggle" title="HTML/CSS/JS分割モードと、単一HTML貼り付けモードを切り替えます"
+            class="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium bg-vscode-bg border border-vscode-border text-vscode-text hover:border-vscode-accent transition cursor-pointer">
+            <i data-lucide="file-code" class="w-3 h-3 text-purple-400"></i>
+            <span id="single-mode-text">単一HTMLモード</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- エディタ本体コンテナ -->
+      <div class="flex-1 relative overflow-hidden">
+        <!-- HTML Editor -->
+        <div id="wrapper-html" class="editor-wrapper">
+          <div id="lines-html" class="line-numbers">1</div>
+          <textarea id="code-html" class="code-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="ここにHTMLコードを記述..."></textarea>
+        </div>
+
+        <!-- CSS Editor -->
+        <div id="wrapper-css" class="editor-wrapper hidden">
+          <div id="lines-css" class="line-numbers">1</div>
+          <textarea id="code-css" class="code-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="ここにCSSスタイルを記述..."></textarea>
+        </div>
+
+        <!-- JS Editor -->
+        <div id="wrapper-js" class="editor-wrapper hidden">
+          <div id="lines-js" class="line-numbers">1</div>
+          <textarea id="code-js" class="code-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="ここにJavaScriptコードを記述..."></textarea>
+        </div>
+
+        <!-- Single HTML Editor -->
+        <div id="wrapper-single" class="editor-wrapper hidden">
+          <div id="lines-single" class="line-numbers">1</div>
+          <textarea id="code-single" class="code-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="<!DOCTYPE html> から始まる完全なHTMLを直接貼り付けできます..."></textarea>
+        </div>
+      </div>
+
+      <!-- エディタステータスバー -->
+      <div class="h-6 bg-vscode-sidebar border-t border-vscode-border px-3 flex items-center justify-between text-[11px] text-vscode-textMuted shrink-0">
+        <div class="flex items-center gap-3">
+          <span id="cursor-pos">行 1, 列 1</span>
+          <span>UTF-8</span>
+          <span>スペース: 2</span>
+        </div>
+        <div class="hidden sm:block">
+          <span>ショートカット: <kbd class="px-1 py-0.2 bg-vscode-bg rounded border border-vscode-border text-[10px]">Ctrl+Enter</kbd> で実行</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 左右分割リサイズハンドル -->
+    <div id="resizer-main" class="resizer-x" title="ドラッグして幅を調整"></div>
+
+    <!-- 右ペイン: ライブプレビュー & コンソール -->
+    <section id="output-pane" class="flex flex-col flex-1 bg-white h-1/2 md:h-full overflow-hidden">
+
+      <!-- プレビューヘッダー -->
+      <div class="h-10 bg-vscode-sidebar border-b border-vscode-border px-3 flex items-center justify-between shrink-0 text-vscode-text">
+        <div class="flex items-center gap-2 text-xs font-medium">
+          <i data-lucide="monitor-play" class="w-4 h-4 text-emerald-400"></i>
+          <span>ライブプレビュー</span>
+          <span id="render-badge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 opacity-0 transition-opacity duration-300">更新完了</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="refresh-preview-btn" title="プレビューを再読み込み"
+            class="p-1.5 rounded hover:bg-vscode-active text-vscode-textMuted hover:text-white transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="open-new-tab-btn" title="別ウィンドウ(新しいタブ)でプレビューを開く"
+            class="p-1.5 rounded hover:bg-vscode-active text-vscode-textMuted hover:text-white transition cursor-pointer">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- プレビュー iframe コンテナ -->
+      <div id="preview-container" class="flex-1 relative bg-white overflow-hidden">
+        <iframe id="preview-frame"
+          title="ライブプレビュー画面"
+          sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"
+          class="w-full h-full border-none bg-white">
+        </iframe>
+      </div>
+
+      <!-- 上下分割リサイズハンドル (プレビュー / コンソール) -->
+      <div id="resizer-console" class="resizer-y" title="ドラッグしてコンソールの高さを調整"></div>
+
+      <!-- コンソールパネル -->
+      <div id="console-pane" class="h-44 bg-vscode-bg border-t border-vscode-border flex flex-col shrink-0 transition-all duration-150">
+        <!-- コンソールヘッダー -->
+        <div class="h-8 bg-vscode-sidebar border-b border-vscode-border px-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <button id="toggle-console-btn" class="flex items-center gap-1.5 text-xs font-medium text-vscode-text hover:text-white cursor-pointer">
+              <i id="console-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-vscode-accent"></i>
+              <span>コンソール</span>
+            </button>
+            <span id="console-count" class="px-1.5 py-0.2 text-[10px] rounded-full bg-vscode-active text-vscode-text">0</span>
+            <span id="error-badge" class="hidden px-1.5 py-0.2 text-[10px] rounded-full bg-red-500/20 text-red-400 font-medium">エラーあり</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="clear-console-btn" title="コンソール出力をクリア"
+              class="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-vscode-textMuted hover:text-white hover:bg-vscode-active transition cursor-pointer">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+              <span>クリア</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- コンソールログ出力リスト -->
+        <div id="console-output" class="flex-1 overflow-y-auto p-2 font-mono text-xs space-y-1 select-text">
+          <div class="text-vscode-textMuted italic text-[11px] px-1">console.log() やエラー出力がここに表示されます...</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. プリセットテンプレート定義
+    // ==========================================
+    const TEMPLATES = {
+      basic: {
+        name: '基本テンプレート',
+        html: `<div class="card">
+  <h1>こんにちは、CodePlay JP！</h1>
+  <p>左側のエディタで <strong>HTML / CSS / JavaScript</strong> を編集すると、右側にリアルタイムで反映されます。</p>
+  <button id="greet-btn">メッセージを表示</button>
+  <p id="output" class="message"></p>
+</div>`,
+        css: `body {
+  font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
+  background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  color: #102a43;
+}
+
+.card {
+  background: white;
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  max-width: 420px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin-bottom: 0.75rem;
+  color: #007acc;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: white;
+  background-color: #007acc;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.1s, background-color 0.2s;
+}
+
+button:hover {
+  background-color: #005fa3;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.message {
+  margin-top: 1rem;
+  font-weight: bold;
+  color: #0d9488;
+}`,
+        js: `const btn = document.getElementById('greet-btn');
+const output = document.getElementById('output');
+let clickCount = 0;
+
+console.log('スクリプトが正常に読み込まれました！');
+
+btn.addEventListener('click', () => {
+  clickCount++;
+  const now = new Date().toLocaleTimeString('ja-JP');
+  output.textContent = \`ボタンが \${clickCount} 回クリックされました！（\${now}）\`;
+  console.info(\`クリック回数: \${clickCount}\`);
+});`
+      },
+
+      counter: {
+        name: 'DOM操作 & カウンター',
+        html: `<div class="container">
+  <h2>インタラクティブ・カウンター</h2>
+  <div id="count-display" class="count">0</div>
+  <div class="btn-group">
+    <button id="dec-btn" class="btn minus">-1</button>
+    <button id="reset-btn" class="btn reset">リセット</button>
+    <button id="inc-btn" class="btn plus">+1</button>
+  </div>
+  <div class="history-box">
+    <h3>操作履歴</h3>
+    <ul id="history-list"></ul>
+  </div>
+</div>`,
+        css: `body {
+  font-family: sans-serif;
+  background-color: #0f172a;
+  color: #f8fafc;
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem;
+  margin: 0;
+}
+
+.container {
+  background: #1e293b;
+  padding: 2rem;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+}
+
+.count {
+  font-size: 4rem;
+  font-weight: 800;
+  margin: 1rem 0;
+  color: #38bdf8;
+  transition: color 0.2s;
+}
+
+.btn-group {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.btn {
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: white;
+}
+
+.minus { background: #ef4444; }
+.reset { background: #64748b; }
+.plus  { background: #10b981; }
+
+.history-box {
+  margin-top: 1.5rem;
+  text-align: left;
+  background: #0f172a;
+  padding: 1rem;
+  border-radius: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.history-box h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}`,
+        js: `let count = 0;
+const display = document.getElementById('count-display');
+const historyList = document.getElementById('history-list');
+
+function updateUI(action) {
+  display.textContent = count;
+  display.style.color = count > 0 ? '#34d399' : count < 0 ? '#f87171' : '#38bdf8';
+
+  const li = document.createElement('li');
+  li.textContent = \`\${action} → 現在値: \${count}\`;
+  historyList.prepend(li);
+
+  if (count === 10) {
+    console.warn('カウントが10に到達しました！');
+  } else {
+    console.log(\`状態更新: \${count}\`);
+  }
+}
+
+document.getElementById('inc-btn').onclick = () => { count++; updateUI('+1 追加'); };
+document.getElementById('dec-btn').onclick = () => { count--; updateUI('-1 減少'); };
+document.getElementById('reset-btn').onclick = () => { count = 0; updateUI('リセット'); };`
+      },
+
+      canvas: {
+        name: 'Canvas 描画テスト',
+        html: `<div class="canvas-wrap">
+  <canvas id="myCanvas"></canvas>
+  <div class="overlay-hint">マウスを動かすとパーティクルが反応します</div>
+</div>`,
+        css: `body, html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #090d16;
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+canvas {
+  display: block;
+}
+
+.overlay-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(6px);
+  color: #e2e8f0;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-family: sans-serif;
+  font-size: 12px;
+  pointer-events: none;
+}`,
+        js: `const canvas = document.getElementById('myCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+const particles = [];
+const mouse = { x: -999, y: -999 };
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+window.addEventListener('mousemove', (e) => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
+
+for (let i = 0; i < 65; i++) {
+  particles.push({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    vx: (Math.random() - 0.5) * 1.8,
+    vy: (Math.random() - 0.5) * 1.8,
+    r: Math.random() * 2.5 + 1.5,
+    hue: Math.random() * 60 + 180
+  });
+}
+
+console.log('Canvasアニメーション開始 (パーティクル数: ' + particles.length + ')');
+
+function loop() {
+  ctx.fillStyle = 'rgba(9, 13, 22, 0.25)';
+  ctx.fillRect(0, 0, width, height);
+
+  particles.forEach((p, idx) => {
+    p.x += p.vx;
+    p.y += p.vy;
+
+    if (p.x < 0 || p.x > width) p.vx *= -1;
+    if (p.y < 0 || p.y > height) p.vy *= -1;
+
+    // マウスとの距離計算
+    const dx = mouse.x - p.x;
+    const dy = mouse.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 120) {
+      ctx.beginPath();
+      ctx.strokeStyle = \`hsla(\${p.hue}, 80%, 60%, \${1 - dist / 120})\`;
+      ctx.lineWidth = 1;
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(mouse.x, mouse.y);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = \`hsl(\${p.hue}, 85%, 65%)\`;
+    ctx.fill();
+  });
+
+  requestAnimationFrame(loop);
+}
+loop();`
+      },
+
+      fetch: {
+        name: '非同期処理 & JSON表示',
+        html: `<div class="app">
+  <h2>非同期データ取得テスト</h2>
+  <p class="desc">擬似APIからユーザー一覧を非同期（async/await）で取得して表示します。</p>
+  <button id="load-btn">データを取得する</button>
+  <div id="status" class="status"></div>
+  <div id="user-list" class="grid"></div>
+</div>`,
+        css: `body {
+  font-family: sans-serif;
+  background: #f8fafc;
+  color: #1e293b;
+  padding: 1.5rem;
+  margin: 0;
+}
+.app {
+  max-width: 540px;
+  margin: 0 auto;
+}
+.desc {
+  font-size: 0.9rem;
+  color: #64748b;
+}
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #1d4ed8; }
+.status {
+  margin: 1rem 0;
+  font-size: 0.85rem;
+  color: #0284c7;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+.user-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.9rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+.user-card h4 { margin: 0 0 0.25rem 0; color: #0f172a; }
+.user-card span { font-size: 0.8rem; color: #64748b; }`,
+        js: `const loadBtn = document.getElementById('load-btn');
+const statusEl = document.getElementById('status');
+const listEl = document.getElementById('user-list');
+
+// 擬似API関数
+function fetchMockUsers() {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve([
+        { id: 1, name: '佐藤 健太', role: 'フロントエンド開発' },
+        { id: 2, name: '鈴木 美咲', role: 'UI/UX デザイナー' },
+        { id: 3, name: '高橋 誠', role: 'バックエンド設計' },
+        { id: 4, name: '田中 結衣', role: 'QAエンジニア' }
+      ]);
+    }, 600);
+  });
+}
+
+loadBtn.addEventListener('click', async () => {
+  statusEl.textContent = '読み込み中...';
+  listEl.innerHTML = '';
+  console.log('データ取得を開始します...');
+
+  try {
+    const users = await fetchMockUsers();
+    statusEl.textContent = \`\${users.length} 件のデータを取得しました\`;
+    console.log('取得データ:', users);
+
+    users.forEach(u => {
+      const div = document.createElement('div');
+      div.className = 'user-card';
+      div.innerHTML = \`<h4>\${u.name}</h4><span>\${u.role}</span>\`;
+      listEl.appendChild(div);
+    });
+  } catch (err) {
+    console.error('取得失敗:', err);
+    statusEl.textContent = 'エラーが発生しました';
+  }
+});`
+      }
+    };
+
+    // ==========================================
+    // 2. アプリケーション状態管理
+    // ==========================================
+    const state = {
+      activeTab: 'html',      // 'html' | 'css' | 'js'
+      isSingleMode: false,    // true: 単一HTMLモード, false: 3分割モード
+      currentTemplate: 'basic',
+      autoRun: true,
+      consoleCollapsed: false,
+      logCount: 0,
+      hasError: false,
+      debounceTimer: null
+    };
+
+    // DOM要素の参照
+    const els = {
+      templateSelect: document.getElementById('template-select'),
+      autoRunToggle: document.getElementById('auto-run-toggle'),
+      runBtn: document.getElementById('run-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+      downloadBtn: document.getElementById('download-btn'),
+      singleModeToggle: document.getElementById('single-mode-toggle'),
+      singleModeText: document.getElementById('single-mode-text'),
+      splitTabs: document.getElementById('split-tabs'),
+      singleTabLabel: document.getElementById('single-tab-label'),
+      tabButtons: document.querySelectorAll('.editor-tab'),
+      wrappers: {
+        html: document.getElementById('wrapper-html'),
+        css: document.getElementById('wrapper-css'),
+        js: document.getElementById('wrapper-js'),
+        single: document.getElementById('wrapper-single'),
+      },
+      editors: {
+        html: document.getElementById('code-html'),
+        css: document.getElementById('code-css'),
+        js: document.getElementById('code-js'),
+        single: document.getElementById('code-single'),
+      },
+      lines: {
+        html: document.getElementById('lines-html'),
+        css: document.getElementById('lines-css'),
+        js: document.getElementById('lines-js'),
+        single: document.getElementById('lines-single'),
+      },
+      cursorPos: document.getElementById('cursor-pos'),
+      previewFrame: document.getElementById('preview-frame'),
+      renderBadge: document.getElementById('render-badge'),
+      refreshPreviewBtn: document.getElementById('refresh-preview-btn'),
+      openNewTabBtn: document.getElementById('open-new-tab-btn'),
+      consolePane: document.getElementById('console-pane'),
+      consoleOutput: document.getElementById('console-output'),
+      consoleCount: document.getElementById('console-count'),
+      errorBadge: document.getElementById('error-badge'),
+      toggleConsoleBtn: document.getElementById('toggle-console-btn'),
+      consoleChevron: document.getElementById('console-chevron'),
+      clearConsoleBtn: document.getElementById('clear-console-btn'),
+      toastContainer: document.getElementById('toast-container'),
+    };
+
+    // ==========================================
+    // 3. ユーティリティ: トースト通知
+    // ==========================================
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-vscode-sidebar border-vscode-accent text-white',
+        success: 'bg-emerald-900/90 border-emerald-500 text-emerald-100',
+        warn: 'bg-amber-900/90 border-amber-500 text-amber-100',
+      };
+      toast.className = `px-3.5 py-2 rounded-lg border shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    // ==========================================
+    // 4. エディタ機能 (行番号・Tabインデント・カーソル位置)
+    // ==========================================
+    function updateLineNumbers(key) {
+      const textarea = els.editors[key];
+      const lineDiv = els.lines[key];
+      const lineCount = textarea.value.split('\n').length;
+      let linesHtml = '';
+      for (let i = 1; i <= lineCount; i++) {
+        linesHtml += i + '<br>';
+      }
+      lineDiv.innerHTML = linesHtml;
+      lineDiv.scrollTop = textarea.scrollTop;
+    }
+
+    function updateCursorPosition(textarea) {
+      const pos = textarea.selectionStart;
+      const textUpToCursor = textarea.value.substring(0, pos);
+      const lines = textUpToCursor.split('\n');
+      const row = lines.length;
+      const col = lines[lines.length - 1].length + 1;
+      els.cursorPos.textContent = `行 ${row}, 列 ${col}`;
+    }
+
+    // 各テキストエリアにイベントを設定
+    Object.keys(els.editors).forEach((key) => {
+      const textarea = els.editors[key];
+
+      // 入力時の処理
+      textarea.addEventListener('input', () => {
+        updateLineNumbers(key);
+        updateCursorPosition(textarea);
+        if (state.autoRun) {
+          clearTimeout(state.debounceTimer);
+          state.debounceTimer = setTimeout(() => {
+            runCode();
+          }, 450);
+        }
+      });
+
+      // スクロール同期
+      textarea.addEventListener('scroll', () => {
+        els.lines[key].scrollTop = textarea.scrollTop;
+      });
+
+      // カーソル移動検知
+      ['click', 'keyup', 'focus'].forEach(evt => {
+        textarea.addEventListener(evt, () => updateCursorPosition(textarea));
+      });
+
+      // キーボード操作 (Tabキー2スペース挿入 & Ctrl/Cmd+Enter実行)
+      textarea.addEventListener('keydown', (e) => {
+        // Ctrl+Enter または Cmd+Enter で即時実行
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          runCode();
+          return;
+        }
+
+        // Tabキーで2スペースインデント
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = textarea.selectionStart;
+          const end = textarea.selectionEnd;
+          const value = textarea.value;
+
+          textarea.value = value.substring(0, start) + '  ' + value.substring(end);
+          textarea.selectionStart = textarea.selectionEnd = start + 2;
+          updateLineNumbers(key);
+          updateCursorPosition(textarea);
+
+          if (state.autoRun) {
+            clearTimeout(state.debounceTimer);
+            state.debounceTimer = setTimeout(runCode, 450);
+          }
+        }
+      });
+    });
+
+    // タブ切り替え (HTML / CSS / JS)
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      els.tabButtons.forEach((btn) => {
+        const isTarget = btn.dataset.tab === tabName;
+        if (isTarget) {
+          btn.classList.add('active', 'border-vscode-accent', 'bg-vscode-bg', 'text-white');
+          btn.classList.remove('border-transparent', 'text-vscode-textMuted');
+        } else {
+          btn.classList.remove('active', 'border-vscode-accent', 'bg-vscode-bg', 'text-white');
+          btn.classList.add('border-transparent', 'text-vscode-textMuted');
+        }
+      });
+
+      ['html', 'css', 'js'].forEach((k) => {
+        els.wrappers[k].classList.toggle('hidden', k !== tabName);
+      });
+
+      updateLineNumbers(tabName);
+      els.editors[tabName].focus();
+    }
+
+    els.tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ==========================================
+    // 5. 単一HTMLモード <-> 3分割モード 切り替え
+    // ==========================================
+    function generateBundledHTML(includeConsoleHook = false) {
+      const consoleHookScript = includeConsoleHook ? `
+<script>
+(function() {
+  const sendLog = (level, args) => {
+    try {
+      const serialized = Array.from(args).map(item => {
+        if (item === null) return 'null';
+        if (item === undefined) return 'undefined';
+        if (typeof item === 'object') {
+          try { return JSON.stringify(item, null, 2); }
+          catch (e) { return String(item); }
+        }
+        return String(item);
+      });
+      window.parent.postMessage({
+        source: 'codeplay-console',
+        level: level,
+        messages: serialized,
+        timestamp: new Date().toLocaleTimeString('ja-JP', { hour12: false })
+      }, '*');
+    } catch (err) {}
+  };
+
+  ['log', 'info', 'warn', 'error'].forEach(method => {
+    const original = console[method];
+    console[method] = function(...args) {
+      sendLog(method, args);
+      if (original) original.apply(console, args);
+    };
+  });
+
+  window.addEventListener('error', function(event) {
+    sendLog('error', [\`Uncaught Error: \${event.message} (行: \${event.lineno})\`]);
+  });
+
+  window.addEventListener('unhandledrejection', function(event) {
+    sendLog('error', [\`Unhandled Promise Rejection: \${event.reason}\`]);
+  });
+})();
+<\/script>` : '';
+
+      if (state.isSingleMode) {
+        let rawHtml = els.editors.single.value;
+        if (!includeConsoleHook) return rawHtml;
+
+        // <head>直後または先頭にコンソールフックを注入
+        if (rawHtml.includes('<head>')) {
+          return rawHtml.replace('<head>', '<head>' + consoleHookScript);
+        } else if (rawHtml.includes('<html>')) {
+          return rawHtml.replace('<html>', '<html><head>' + consoleHookScript + '</head>');
+        } else {
+          return consoleHookScript + rawHtml;
+        }
+      } else {
+        const html = els.editors.html.value;
+        const css = els.editors.css.value;
+        const js = els.editors.js.value;
+
+        return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodePlay Preview</title>${consoleHookScript}
+  <style>
+${css}
+  </style>
+</head>
+<body>
+${html}
+  <script>
+${js}
+  <\/script>
+</body>
+</html>`;
+      }
+    }
+
+    els.singleModeToggle.addEventListener('click', () => {
+      state.isSingleMode = !state.isSingleMode;
+
+      if (state.isSingleMode) {
+        // 現在の3分割コードを1つのHTMLに統合して単一エディタへセット
+        els.editors.single.value = generateBundledHTML(false);
+        els.splitTabs.classList.add('hidden');
+        els.singleTabLabel.classList.remove('hidden');
+        els.singleTabLabel.classList.add('flex');
+        ['html', 'css', 'js'].forEach(k => els.wrappers[k].classList.add('hidden'));
+        els.wrappers.single.classList.remove('hidden');
+        els.singleModeText.textContent = 'HTML/CSS/JS分割へ戻る';
+        updateLineNumbers('single');
+        showToast('単一HTMLモードに切り替えました', 'info');
+      } else {
+        els.splitTabs.classList.remove('hidden');
+        els.singleTabLabel.classList.add('hidden');
+        els.singleTabLabel.classList.remove('flex');
+        els.wrappers.single.classList.add('hidden');
+        switchTab(state.activeTab);
+        els.singleModeText.textContent = '単一HTMLモード';
+        showToast('HTML/CSS/JS分割モードに戻りました', 'info');
+      }
+      runCode();
+    });
+
+    // ==========================================
+    // 6. プレビュー実行 & コンソール受信
+    // ==========================================
+    function clearConsole() {
+      state.logCount = 0;
+      state.hasError = false;
+      els.consoleCount.textContent = '0';
+      els.errorBadge.classList.add('hidden');
+      els.consoleOutput.innerHTML = '<div class="text-vscode-textMuted italic text-[11px] px-1">コンソール出力はクリアされました</div>';
+    }
+
+    function appendConsoleLog(level, messages, timestamp) {
+      if (state.logCount === 0) {
+        els.consoleOutput.innerHTML = '';
+      }
+      state.logCount++;
+      els.consoleCount.textContent = state.logCount;
+
+      if (level === 'error') {
+        state.hasError = true;
+        els.errorBadge.classList.remove('hidden');
+      }
+
+      const row = document.createElement('div');
+      const styles = {
+        log: 'text-vscode-text border-vscode-border/40',
+        info: 'text-sky-300 bg-sky-950/20 border-sky-800/40',
+        warn: 'text-amber-300 bg-amber-950/25 border-amber-800/50',
+        error: 'text-red-300 bg-red-950/30 border-red-800/60',
+      };
+      const badges = {
+        log: '<span class="text-vscode-textMuted">[LOG]</span>',
+        info: '<span class="text-sky-400 font-semibold">[INFO]</span>',
+        warn: '<span class="text-amber-400 font-semibold">[WARN]</span>',
+        error: '<span class="text-red-400 font-semibold">[ERR]</span>',
+      };
+
+      row.className = `px-2 py-1 rounded border-b flex items-start gap-2 break-all whitespace-pre-wrap ${styles[level] || styles.log}`;
+      row.innerHTML = `
+        <span class="text-[10px] text-vscode-textMuted shrink-0 mt-0.5">${timestamp}</span>
+        <span class="text-[10px] shrink-0 mt-0.5">${badges[level] || badges.log}</span>
+        <span class="flex-1">${escapeHtml(messages.join(' '))}</span>
+      `;
+      els.consoleOutput.appendChild(row);
+      els.consoleOutput.scrollTop = els.consoleOutput.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // iframeからのpostMessageを受信
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.source === 'codeplay-console') {
+        appendConsoleLog(event.data.level, event.data.messages, event.data.timestamp);
+      }
+    });
+
+    function runCode() {
+      clearConsole();
+      const fullSource = generateBundledHTML(true);
+      els.previewFrame.srcdoc = fullSource;
+
+      // 更新バッジを一瞬表示
+      els.renderBadge.classList.remove('opacity-0');
+      setTimeout(() => {
+        els.renderBadge.classList.add('opacity-0');
+      }, 900);
+    }
+
+    // ==========================================
+    // 7. テンプレート読み込み・リセット・ダウンロード
+    // ==========================================
+    function loadTemplate(templateKey, notify = true) {
+      const tpl = TEMPLATES[templateKey] || TEMPLATES.basic;
+      state.currentTemplate = templateKey;
+
+      els.editors.html.value = tpl.html;
+      els.editors.css.value = tpl.css;
+      els.editors.js.value = tpl.js;
+
+      if (state.isSingleMode) {
+        els.editors.single.value = generateBundledHTML(false);
+        updateLineNumbers('single');
+      } else {
+        ['html', 'css', 'js'].forEach(updateLineNumbers);
+      }
+
+      runCode();
+      if (notify) {
+        showToast(`「${tpl.name}」を読み込みました`, 'info');
+      }
+    }
+
+    els.templateSelect.addEventListener('change', (e) => {
+      loadTemplate(e.target.value, true);
+    });
+
+    els.autoRunToggle.addEventListener('change', (e) => {
+      state.autoRun = e.target.checked;
+      showToast(state.autoRun ? '自動実行をオンにしました' : '自動実行をオフにしました', 'info');
+    });
+
+    els.runBtn.addEventListener('click', () => {
+      runCode();
+      showToast('コードを実行しました', 'success');
+    });
+
+    els.refreshPreviewBtn.addEventListener('click', runCode);
+
+    els.resetBtn.addEventListener('click', () => {
+      loadTemplate(state.currentTemplate, false);
+      showToast('コードを初期状態にリセットしました', 'warn');
+    });
+
+    // HTMLファイルとしてダウンロード
+    els.downloadBtn.addEventListener('click', () => {
+      const content = generateBundledHTML(false);
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `codeplay-${state.currentTemplate}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('HTMLファイルをダウンロードしました', 'success');
+    });
+
+    // 別タブでプレビューを開く
+    els.openNewTabBtn.addEventListener('click', () => {
+      const content = generateBundledHTML(false);
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    });
+
+    // ==========================================
+    // 8. コンソール開閉 & クリア
+    // ==========================================
+    els.clearConsoleBtn.addEventListener('click', clearConsole);
+
+    els.toggleConsoleBtn.addEventListener('click', () => {
+      state.consoleCollapsed = !state.consoleCollapsed;
+      if (state.consoleCollapsed) {
+        els.consolePane.style.height = '32px';
+        els.consoleOutput.classList.add('hidden');
+        els.consoleChevron.style.transform = 'rotate(-90deg)';
+      } else {
+        els.consolePane.style.height = '176px';
+        els.consoleOutput.classList.remove('hidden');
+        els.consoleChevron.style.transform = 'rotate(0deg)';
+      }
+    });
+
+    // ==========================================
+    // 9. ペインのドラッグリサイズ処理
+    // ==========================================
+    function setupResizers() {
+      const resizerMain = document.getElementById('resizer-main');
+      const editorPane = document.getElementById('editor-pane');
+      const workspace = document.getElementById('workspace');
+      const overlay = document.getElementById('drag-overlay');
+
+      let isResizingMain = false;
+
+      resizerMain.addEventListener('mousedown', () => {
+        isResizingMain = true;
+        resizerMain.classList.add('active');
+        overlay.classList.remove('hidden');
+      });
+
+      const resizerConsole = document.getElementById('resizer-console');
+      const consolePane = document.getElementById('console-pane');
+      const outputPane = document.getElementById('output-pane');
+      let isResizingConsole = false;
+
+      resizerConsole.addEventListener('mousedown', () => {
+        isResizingConsole = true;
+        resizerConsole.classList.add('active');
+        overlay.style.cursor = 'row-resize';
+        overlay.classList.remove('hidden');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isResizingMain) {
+          const rect = workspace.getBoundingClientRect();
+          const isMobile = window.innerWidth < 768;
+          if (!isMobile) {
+            const percent = ((e.clientX - rect.left) / rect.width) * 100;
+            const clamped = Math.min(Math.max(percent, 20), 80);
+            editorPane.style.width = `${clamped}%`;
+          } else {
+            const percent = ((e.clientY - rect.top) / rect.height) * 100;
+            const clamped = Math.min(Math.max(percent, 20), 80);
+            editorPane.style.height = `${clamped}%`;
+          }
+        }
+
+        if (isResizingConsole) {
+          const rect = outputPane.getBoundingClientRect();
+          const newHeight = rect.bottom - e.clientY;
+          const clamped = Math.min(Math.max(newHeight, 32), rect.height - 80);
+          consolePane.style.height = `${clamped}px`;
+          if (clamped <= 40) {
+            state.consoleCollapsed = true;
+            els.consoleOutput.classList.add('hidden');
+          } else {
+            state.consoleCollapsed = false;
+            els.consoleOutput.classList.remove('hidden');
+          }
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isResizingMain || isResizingConsole) {
+          isResizingMain = false;
+          isResizingConsole = false;
+          resizerMain.classList.remove('active');
+          resizerConsole.classList.remove('active');
+          overlay.classList.add('hidden');
+          overlay.style.cursor = 'col-resize';
+        }
+      });
+    }
+
+    // ==========================================
+    // 10. 初期化
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      setupResizers();
+      loadTemplate('basic', false);
+    });
+  </script>
+</body>
+</html>
