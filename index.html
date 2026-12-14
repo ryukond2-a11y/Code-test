@@ -1,1795 +1,1618 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CodePlay JP - 安定版ライブHTML/CSS/JSエディタ</title>
-  <style>
-    /* ==========================================================================
-       1. リセット & カラー変数 (外部CDNゼロ・完全自己完結CSS)
-       ========================================================================== */
-    :root {
-      --bg-app: #18181b;
-      --bg-panel: #202024;
-      --bg-header: #27272a;
-      --bg-hover: #2e2e33;
-      --bg-active: #3f3f46;
-      --border: #3f3f46;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
-      --run-bg: #16a34a;
-      --run-hover: #15803d;
-      --stop-bg: #dc2626;
-      --stop-hover: #b91c1c;
-      --text-main: #e4e4e7;
-      --text-bright: #ffffff;
-      --text-muted: #a1a1aa;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Segoe UI", Roboto, Meiryo, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-REC Lab OS v10.0 | All-in-One</title>
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --panel: #ffffff;
+            --text: #2c3e50;
+            --muted: #7f8c8d;
+            --accent: #2980b9;
+            --con-color: #8e44ad;
+            --eln-color: #16a085;
+            --warn: #e67e22;
+            --scan-color: #27ae60;
+            --danger: #e74c3c;
+            --border: #dce1e7;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 12px;
+        }
+        .container { max-width: 1160px; margin: 0 auto; }
+        .hidden { display: none !important; }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+        /* ================= ログイン画面 ================= */
+        .login-wrapper { min-height: 86vh; display: flex; align-items: center; justify-content: center; }
+        .login-card {
+            background: #fff; width: 100%; max-width: 440px; padding: 30px 26px;
+            border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border-top: 6px solid var(--accent);
+        }
+        .login-title { margin: 0 0 6px 0; font-size: 1.6rem; text-align: center; }
+        .login-sub { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      max-width: 100vw;
-      max-height: 100dvh;
-      background-color: var(--bg-app);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      overflow: hidden;
-      overscroll-behavior: none;
-      -webkit-text-size-adjust: 100%;
-    }
+        /* ================= 共通ヘッダー＆音声バー ================= */
+        .topbar {
+            background: #fff; border-radius: 12px; padding: 10px 16px; margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 3px solid var(--accent);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .user-badge { background: #ebf5fb; color: var(--accent); font-weight: bold; font-size: 0.8rem; padding: 5px 10px; border-radius: 20px; }
+        .sync-pill { font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; background: #eef2f3; color: #34495e; font-weight: bold; }
 
-    /* スクロールバー */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: var(--bg-app);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #4b4b52;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #63636c;
-    }
+        .voice-bar {
+            background: #1e272e; color: #f5f6fa; border-radius: 10px; padding: 10px 14px;
+            margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center;
+            justify-content: space-between; gap: 10px;
+        }
+        .voice-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .btn-voice {
+            background: #00a8ff; color: white; border: none; border-radius: 8px;
+            padding: 8px 14px; font-weight: bold; font-size: 0.85rem; cursor: pointer;
+        }
+        .btn-voice.listening { background: #e84118; animation: pulse 1.3s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(232, 65, 24, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(232, 65, 24, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(232, 65, 24, 0); }
+        }
+        .voice-status { font-size: 0.8rem; color: #dcdde1; }
+        .voice-transcript { font-size: 0.8rem; background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 6px; }
 
-    /* ==========================================================================
-       2. メインコンテナ & トップバー
-       ========================================================================== */
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      max-width: 100vw;
-      height: 100dvh;
-      max-height: 100dvh;
-      overflow: hidden;
-    }
+        /* ================= ランチャー画面 ================= */
+        .launcher-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
+        .menu-card {
+            background: #fff; border-radius: 14px; padding: 20px 18px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06); border: 1px solid var(--border);
+            cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .menu-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .menu-icon { font-size: 2rem; margin-bottom: 8px; }
+        .menu-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 6px; }
+        .menu-desc { font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
 
-    .topbar {
-      background-color: var(--bg-header);
-      border-bottom: 1px solid var(--border);
-      padding: 6px 10px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-shrink: 0;
-      min-height: 0;
-      z-index: 30;
-    }
+        /* ================= フォーム・ボタン共通 ================= */
+        .panel {
+            background: var(--panel); padding: 18px; border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid var(--border); margin-bottom: 14px;
+        }
+        label { font-size: 0.78rem; font-weight: bold; color: var(--muted); display: block; margin-bottom: 4px; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #ccc;
+            border-radius: 8px; font-size: 0.95rem; font-family: inherit;
+        }
+        input:disabled { background: #eee; }
 
-    .topbar-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+        .btn { padding: 10px 15px; border: none; border-radius: 8px; font-weight: bold; font-size: 0.88rem; cursor: pointer; }
+        .btn-full { width: 100%; padding: 14px; font-size: 1rem; margin-top: 12px; }
+        .btn-accent { background: var(--accent); color: #fff; }
+        .btn-eln { background: var(--eln-color); color: #fff; }
+        .btn-warn { background: var(--warn); color: #fff; }
+        .btn-scan { background: var(--scan-color); color: #fff; }
+        .btn-gray { background: #ecf0f1; color: #2c3e50; }
+        .btn-danger { background: #fadbd8; color: #922b21; }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--text-bright);
-      padding-right: 4px;
-    }
+        /* ================= 実験ノート ================= */
+        .page-bar {
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+            background: #f4f7f9; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+        .note-header-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 12px; }
+        .note-toolbar {
+            display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; background: #f8f9fa;
+            border: 1px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; align-items: center;
+        }
+        .chip-btn {
+            background: #fff; border: 1px solid #cbd5e1; color: #334155;
+            padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;
+        }
+        .chip-btn:hover { background: #e2e8f0; }
+        .chip-ts { background: var(--eln-color); color: #fff; border-color: var(--eln-color); }
+        .chip-ts:hover { background: #138d75; }
 
-    .brand-logo {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-    }
+        .note-editor {
+            width: 100%; min-height: 360px; border: 1px solid var(--border);
+            border-radius: 0 0 8px 8px; padding: 16px; font-size: 1rem; line-height: 1.75;
+            font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', monospace, sans-serif;
+            resize: vertical; outline: none; background: #fffdf9;
+        }
+        .note-editor:focus { border-color: var(--eln-color); background: #ffffff; }
 
-    .brand-tag {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(2, 132, 199, 0.25);
-      color: #38bdf8;
-    }
+        /* ================= 分光光度計・手動スキャン ================= */
+        .scan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .scan-summary {
+            display: flex; gap: 14px; flex-wrap: wrap; background: #f4f9f6;
+            border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 14px; margin: 10px 0;
+            font-size: 0.85rem; font-weight: bold; color: #1e5631;
+        }
+        .series-bar {
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+            background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+            margin-bottom: 10px; font-size: 0.82rem;
+        }
+        canvas#scanCanvas {
+            width: 100%; max-height: 300px; border: 1px solid var(--border);
+            border-radius: 8px; background: #ffffff; margin-top: 8px;
+        }
 
-    /* 共通ボタン & セレクト */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 6px 10px;
-      min-height: 32px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background-color: var(--bg-panel);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 500;
-      font-family: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-      touch-action: manipulation;
-      transition: background-color 0.12s, border-color 0.12s;
-    }
-    .btn:hover {
-      background-color: var(--bg-hover);
-      color: var(--text-bright);
-    }
-    .btn:active {
-      transform: translateY(1px);
-    }
+        /* ================= 在庫管理 ================= */
+        .lang-switch { background: #eee; padding: 3px; border-radius: 20px; display: flex; gap: 4px; }
+        .lang-btn {
+            padding: 4px 10px; border-radius: 15px; cursor: pointer; font-size: 0.72rem;
+            font-weight: bold; border: none; background: transparent; color: #7f8c8d;
+        }
+        .lang-btn.active { background: var(--accent); color: white; }
 
-    .btn-run {
-      background-color: var(--run-bg);
-      border-color: var(--run-bg);
-      color: #ffffff;
-      font-weight: 700;
-      padding: 6px 14px;
-    }
-    .btn-run:hover {
-      background-color: var(--run-hover);
-      border-color: var(--run-hover);
-    }
+        .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+        .sub-tab {
+            flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc;
+            background: #f1f2f6; font-weight: bold; cursor: pointer; color: #57606f;
+        }
+        .sub-tab.active.rea { background: var(--accent); color: white; border-color: var(--accent); }
+        .sub-tab.active.con { background: var(--con-color); color: white; border-color: var(--con-color); }
 
-    .btn-stop {
-      background-color: rgba(220, 38, 38, 0.18);
-      border-color: rgba(220, 38, 38, 0.55);
-      color: #fca5a5;
-    }
-    .btn-stop:hover {
-      background-color: var(--stop-bg);
-      border-color: var(--stop-bg);
-      color: #ffffff;
-    }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .input-grid .full { grid-column: span 2; }
+        .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; min-width: 480px; }
+        th { text-align: left; font-size: 0.72rem; color: var(--muted); border-bottom: 2px solid #eee; padding: 10px 6px; }
+        td { padding: 10px 6px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        .code-display { font-family: monospace; font-weight: bold; color: #2980b9; background: #ebf5fb; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; }
+        .cat-badge { color: white; padding: 3px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: bold; display: inline-block; margin-top: 2px; }
+        .del-btn { background: #ff7675; color: white; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; }
 
-    .btn-primary {
-      background-color: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-      border-color: var(--accent-hover);
-    }
+        /* ================= タイマー ================= */
+        .timer-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 14px; }
+        .timer-card {
+            border: 1px solid var(--border); border-left: 5px solid var(--warn);
+            border-radius: 8px; padding: 12px; background: #fffdf9;
+        }
+        .timer-card.done { border-left-color: var(--danger); background: #fff5f5; }
+        .timer-clock { font-family: monospace; font-size: 1.6rem; font-weight: bold; margin: 6px 0; }
+        .timer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .select-input {
-      min-height: 32px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background-color: var(--bg-panel);
-      color: var(--text-main);
-      font-size: 12px;
-      font-family: inherit;
-      outline: none;
-      cursor: pointer;
-    }
-    .select-input:focus {
-      border-color: var(--accent);
-    }
-
-    /* 自動実行トグル */
-    .auto-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      min-height: 32px;
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background-color: var(--bg-panel);
-      font-size: 12px;
-      cursor: pointer;
-      user-select: none;
-      touch-action: manipulation;
-    }
-    .auto-toggle input {
-      accent-color: var(--accent);
-      margin: 0;
-      cursor: pointer;
-    }
-
-    /* レイアウト切替セグメント (分割 / エディタのみ / プレビューのみ) */
-    .segment-group {
-      display: inline-flex;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      overflow: hidden;
-      background-color: var(--bg-panel);
-    }
-    .segment-btn {
-      border: none;
-      border-right: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-muted);
-      padding: 5px 9px;
-      min-height: 30px;
-      font-size: 11.5px;
-      font-weight: 500;
-      font-family: inherit;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .segment-btn:last-child {
-      border-right: none;
-    }
-    .segment-btn:hover {
-      background-color: var(--bg-hover);
-      color: var(--text-main);
-    }
-    .segment-btn.active {
-      background-color: var(--accent);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    /* ==========================================================================
-       3. ワークスペース (分割ペイン & ビュー切替)
-       ========================================================================== */
-    .workspace {
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-      display: flex;
-      flex-direction: row;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .editor-pane {
-      width: 50%;
-      height: 100%;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--bg-app);
-      overflow: hidden;
-      min-width: 240px;
-    }
-
-    .output-pane {
-      flex: 1;
-      height: 100%;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      background-color: #111113;
-      overflow: hidden;
-      min-width: 240px;
-    }
-
-    /* ビューモード別の表示制御 */
-    .workspace.view-editor .editor-pane {
-      width: 100% !important;
-      height: 100% !important;
-    }
-    .workspace.view-editor .output-pane,
-    .workspace.view-editor .resizer-x {
-      display: none !important;
-    }
-
-    .workspace.view-preview .output-pane {
-      width: 100% !important;
-      height: 100% !important;
-    }
-    .workspace.view-preview .editor-pane,
-    .workspace.view-preview .resizer-x {
-      display: none !important;
-    }
-
-    /* リサイズバー */
-    .resizer-x {
-      width: 6px;
-      background-color: var(--bg-panel);
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      cursor: col-resize;
-      flex-shrink: 0;
-      z-index: 20;
-    }
-    .resizer-x:hover, .resizer-x.dragging {
-      background-color: var(--accent);
-    }
-
-    .resizer-y {
-      height: 6px;
-      background-color: var(--bg-panel);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      cursor: row-resize;
-      flex-shrink: 0;
-      z-index: 20;
-    }
-    .resizer-y:hover, .resizer-y.dragging {
-      background-color: var(--accent);
-    }
-
-    /* ==========================================================================
-       4. エディタペイン内部
-       ========================================================================== */
-    .pane-toolbar {
-      height: 38px;
-      background-color: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-right: 8px;
-      flex-shrink: 0;
-    }
-
-    .tab-bar {
-      display: flex;
-      height: 100%;
-    }
-
-    .tab-btn {
-      height: 100%;
-      padding: 0 14px;
-      border: none;
-      border-top: 2px solid transparent;
-      border-right: 1px solid rgba(63, 63, 70, 0.5);
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      font-weight: 500;
-      font-family: inherit;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .tab-btn:hover {
-      background-color: var(--bg-hover);
-      color: var(--text-main);
-    }
-    .tab-btn.active {
-      background-color: var(--bg-app);
-      color: var(--text-bright);
-      border-top-color: var(--accent);
-    }
-
-    .lang-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-    .dot-html { background-color: #f97316; }
-    .dot-css  { background-color: #38bdf8; }
-    .dot-js   { background-color: #eab308; }
-    .dot-single { background-color: #c084fc; }
-
-    .single-header-label {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 0 12px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-bright);
-    }
-
-    .mode-btn {
-      padding: 4px 8px;
-      font-size: 11.5px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background-color: var(--bg-app);
-      color: var(--text-main);
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .mode-btn:hover {
-      border-color: var(--accent);
-      color: var(--text-bright);
-    }
-
-    .editor-area {
-      flex: 1;
-      min-height: 0;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .code-box {
-      display: flex;
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      line-height: 1.6;
-    }
-    .code-box.hidden {
-      display: none;
-    }
-
-    .gutter {
-      width: 48px;
-      padding: 12px 6px 24px 4px;
-      text-align: right;
-      color: #71717a;
-      background-color: var(--bg-app);
-      border-right: 1px solid #27272a;
-      overflow: hidden;
-      flex-shrink: 0;
-      user-select: none;
-    }
-
-    .code-input {
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-      height: 100%;
-      padding: 12px 12px 24px 12px;
-      background-color: var(--bg-app);
-      color: #f4f4f5;
-      border: none;
-      outline: none;
-      resize: none;
-      white-space: pre;
-      overflow: auto;
-      font-family: inherit;
-      font-size: inherit;
-      line-height: inherit;
-      tab-size: 2;
-      -moz-tab-size: 2;
-      caret-color: #38bdf8;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .editor-footer {
-      height: 24px;
-      background-color: var(--bg-panel);
-      border-top: 1px solid var(--border);
-      padding: 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-muted);
-      flex-shrink: 0;
-    }
-
-    /* ==========================================================================
-       5. プレビュー & 安全コンソール
-       ========================================================================== */
-    .preview-bar {
-      height: 38px;
-      background-color: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      padding: 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-    }
-
-    .status-pill {
-      font-size: 10.5px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-weight: 600;
-    }
-    .status-idle {
-      background-color: rgba(161, 161, 170, 0.15);
-      color: var(--text-muted);
-    }
-    .status-running {
-      background-color: rgba(22, 163, 74, 0.22);
-      color: #4ade80;
-    }
-    .status-stopped {
-      background-color: rgba(220, 38, 38, 0.22);
-      color: #f87171;
-    }
-
-    .vp-group {
-      display: flex;
-      gap: 4px;
-    }
-    .vp-btn {
-      padding: 4px 8px;
-      font-size: 11.5px;
-      border-radius: 5px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .vp-btn:hover {
-      background-color: var(--bg-hover);
-      color: var(--text-main);
-    }
-    .vp-btn.active {
-      background-color: var(--bg-app);
-      border-color: var(--border);
-      color: var(--text-bright);
-    }
-
-    .preview-mount {
-      flex: 1;
-      min-height: 0;
-      background-color: #e4e4e7;
-      display: flex;
-      justify-content: center;
-      align-items: stretch;
-      overflow: auto;
-      position: relative;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-    /* コンソールパネル */
-    .console-box {
-      height: 165px;
-      max-height: 45%;
-      min-height: 32px;
-      background-color: var(--bg-app);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-    .console-box.collapsed {
-      height: 32px !important;
-    }
-    .console-logs {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 6px 8px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .log-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 6px;
-      padding: 4px 6px;
-      border-bottom: 1px solid rgba(63, 63, 70, 0.45);
-      word-break: break-word;
-      white-space: pre-wrap;
-      line-height: 1.45;
-    }
-    .log-item.log   { color: #e4e4e7; }
-    .log-item.info  { color: #7dd3fc; background: rgba(14, 165, 233, 0.08); }
-    .log-item.warn  { color: #fde047; background: rgba(234, 179, 8, 0.12); }
-    .log-item.error { color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
-
-    .log-ts {
-      color: var(--text-muted);
-      font-size: 10.5px;
-      flex-shrink: 0;
-    }
-    .log-badge {
-      font-size: 10.5px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .log-dup {
-      background-color: #52525b;
-      color: #ffffff;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 0 5px;
-      border-radius: 999px;
-      margin-left: 4px;
-      flex-shrink: 0;
-    }
-
-    /* トースト & ドラッグ保護膜 */
-    .toast-area {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      pointer-events: none;
-    }
-    .toast-msg {
-      background-color: var(--bg-panel);
-      border: 1px solid var(--accent);
-      color: var(--text-bright);
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.18s, transform 0.18s;
-    }
-    .toast-msg.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .shield {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      display: none;
-    }
-    .shield.active {
-      display: block;
-    }
-
-    /* スマホ・縦長タブレット対応 */
-    @media (max-width: 768px) {
-      .topbar {
-        padding: 4px 8px;
-        gap: 4px;
-      }
-      .btn, .select-input, .auto-toggle {
-        min-height: 28px;
-        padding: 4px 8px;
-        font-size: 11.5px;
-      }
-      .segment-btn {
-        min-height: 26px;
-        padding: 4px 7px;
-        font-size: 11px;
-      }
-      .workspace.view-split {
-        flex-direction: column;
-      }
-      .workspace.view-split .editor-pane {
-        width: 100% !important;
-        flex: 0 0 46%;
-        height: 46%;
-        min-height: 0;
-        min-width: 0;
-      }
-      .workspace.view-split .output-pane {
-        width: 100% !important;
-        flex: 1 1 auto;
-        height: auto;
-        min-height: 0;
-        min-width: 0;
-      }
-      .workspace.view-split .resizer-x {
-        width: 100%;
-        height: 6px;
-        border-left: none;
-        border-right: none;
-        border-top: 1px solid var(--border);
-        border-bottom: 1px solid var(--border);
-        cursor: row-resize;
-      }
-      .hide-sm {
-        display: none;
-      }
-    }
-  </style>
+        @media (max-width: 520px) {
+            .input-grid { grid-template-columns: 1fr; }
+            .input-grid .full, .input-grid div { grid-column: span 1; }
+        }
+    </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- トップバー -->
-    <header class="topbar">
-      <div class="topbar-group">
-        <div class="brand">
-          <div class="brand-logo" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="16 18 22 12 16 6"></polyline>
-              <polyline points="8 6 2 12 8 18"></polyline>
-            </svg>
-          </div>
-          <span>CodePlay JP</span>
-        </div>
+<div class="container">
 
-        <!-- 表示レイアウト切替 (iPad等で非常に便利) -->
-        <div class="segment-group" role="group" aria-label="画面表示モード">
-          <button type="button" class="segment-btn active" data-view="split">分割</button>
-          <button type="button" class="segment-btn" data-view="editor">エディタのみ</button>
-          <button type="button" class="segment-btn" data-view="preview">プレビューのみ</button>
-        </div>
+    <!-- 0. ログイン＆アカウント画面 -->
+    <div id="screen-login" class="login-wrapper">
+        <div class="login-card">
+            <h1 class="login-title">K-REC Lab OS</h1>
+            <div class="login-sub">アカウント認証＆クラウド実験環境</div>
 
-        <!-- サンプル選択 -->
-        <select id="template-select" class="select-input" aria-label="サンプルコード選択">
-          <option value="basic">サンプル: 基本ページ</option>
-          <option value="counter">サンプル: カウンター</option>
-          <option value="canvas">サンプル: Canvas描画</option>
-          <option value="todo">サンプル: ToDoリスト</option>
-        </select>
-      </div>
-
-      <div class="topbar-group">
-        <!-- 自動実行 (iPad Safariの暴走防止のためデフォルトOFF) -->
-        <label class="auto-toggle" title="ONにすると入力停止後に自動実行します（複雑なコードやパスワード入力欄がある場合はOFF推奨）">
-          <input type="checkbox" id="auto-run-checkbox" />
-          <span>自動実行</span>
-        </label>
-
-        <!-- 実行ボタン -->
-        <button type="button" id="btn-run" class="btn btn-run" title="コードを実行 (Ctrl+Enter / Cmd+Enter)">
-          <span>▶ 実行</span>
-        </button>
-
-        <!-- 停止 / クリアボタン -->
-        <button type="button" id="btn-stop" class="btn btn-stop" title="プレビューの実行とタイマーを強制停止">
-          <span>⏹ 停止 / クリア</span>
-        </button>
-
-        <!-- 先頭へスクロール -->
-        <button type="button" id="btn-scroll-top" class="btn" title="エディタを1行目（先頭）へスクロール">
-          <span>↑ 先頭へ</span>
-        </button>
-
-        <!-- 初期コードへリセット -->
-        <button type="button" id="btn-reset" class="btn" title="保存データを消去して初期コードに戻す">
-          <span>↺ リセット</span>
-        </button>
-
-        <!-- ダウンロード -->
-        <button type="button" id="btn-download" class="btn btn-primary" title="単一HTMLファイルとして保存">
-          <span>💾 保存(.html)</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- メインワークスペース -->
-    <main id="workspace" class="workspace view-split">
-      <!-- エディタペイン -->
-      <section id="editor-pane" class="editor-pane">
-        <div class="pane-toolbar">
-          <div id="tab-bar" class="tab-bar">
-            <button type="button" class="tab-btn active" data-tab="html">
-              <span class="lang-dot dot-html"></span>HTML
-            </button>
-            <button type="button" class="tab-btn" data-tab="css">
-              <span class="lang-dot dot-css"></span>CSS
-            </button>
-            <button type="button" class="tab-btn" data-tab="js">
-              <span class="lang-dot dot-js"></span>JS
-            </button>
-          </div>
-
-          <div id="single-header" class="single-header-label">
-            <span class="lang-dot dot-single"></span>
-            <span>単一HTML</span>
-          </div>
-
-          <button type="button" id="btn-mode-switch" class="mode-btn">
-            ⇄ <span id="mode-switch-label">単一HTML</span>
-          </button>
-        </div>
-
-        <div class="editor-area">
-          <!-- HTMLタブ -->
-          <div id="box-html" class="code-box">
-            <div id="gutter-html" class="gutter">1</div>
-            <textarea id="input-html" class="code-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="HTMLを記述..."></textarea>
-          </div>
-          <!-- CSSタブ -->
-          <div id="box-css" class="code-box hidden">
-            <div id="gutter-css" class="gutter">1</div>
-            <textarea id="input-css" class="code-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="CSSを記述..."></textarea>
-          </div>
-          <!-- JSタブ -->
-          <div id="box-js" class="code-box hidden">
-            <div id="gutter-js" class="gutter">1</div>
-            <textarea id="input-js" class="code-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="JavaScriptを記述..."></textarea>
-          </div>
-          <!-- 単一HTMLモード -->
-          <div id="box-single" class="code-box hidden">
-            <div id="gutter-single" class="gutter">1</div>
-            <textarea id="input-single" class="code-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="完全なHTMLコードをそのまま貼り付け..."></textarea>
-          </div>
-        </div>
-
-        <div class="editor-footer">
-          <span id="cursor-info">行 1, 列 1 (自動保存済)</span>
-          <span class="hide-sm">Ctrl + Enter で実行 / Tab で2スペース</span>
-        </div>
-      </section>
-
-      <!-- 左右リサイズバー -->
-      <div id="resizer-x" class="resizer-x" title="ドラッグして幅を調整"></div>
-
-      <!-- プレビュー & コンソールペイン -->
-      <section id="output-pane" class="output-pane">
-        <div class="preview-bar">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span style="font-size:12.5px;font-weight:600;">プレビュー</span>
-            <span id="run-status" class="status-pill status-idle">待機中</span>
-          </div>
-
-          <div class="vp-group">
-            <button type="button" id="vp-pc" class="vp-btn active">🖥 PC幅</button>
-            <button type="button" id="vp-mobile" class="vp-btn">📱 スマホ幅 (375px)</button>
-          </div>
-        </div>
-
-        <!-- 実行ごとにiframeを安全に破棄・再生成するマウント先 -->
-        <div id="preview-mount" class="preview-mount"></div>
-
-        <!-- 上下リサイズバー -->
-        <div id="resizer-y" class="resizer-y" title="ドラッグしてコンソール高さを調整"></div>
-
-        <!-- コンソールドロワー -->
-        <div id="console-box" class="console-box">
-          <div class="console-bar">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" id="btn-console-toggle" class="console-toggle-btn">
-                <span class="caret">▼</span>
-                <span>コンソール</span>
-              </button>
-              <span id="console-count" class="pill-count">0</span>
-              <span id="console-err-pill" class="pill-err">エラーあり</span>
+            <div style="margin-bottom:12px;">
+                <label>アカウント名（実験者ID）</label>
+                <input type="text" id="loginUserInput" value="根田" placeholder="例：根田">
             </div>
-            <button type="button" id="btn-console-clear" class="btn" style="min-height:24px;padding:2px 8px;font-size:11px;">
-              クリア
-            </button>
-          </div>
-
-          <div id="console-logs" class="console-logs">
-            <div class="console-empty">「▶ 実行」を押すとここに console.log やエラーが表示されます。</div>
-          </div>
+            <div style="margin-bottom:12px;">
+                <label>パスコード</label>
+                <input type="password" id="loginPassInput" value="0000" placeholder="パスコード" onkeydown="if(event.key==='Enter') handleLogin()">
+            </div>
+            <div style="margin-bottom:16px;">
+                <label>ラボ／所属メモ（アカウント同期項目）</label>
+                <input type="text" id="loginLabInput" value="根田理化学研究所" placeholder="例：根田理化学研究所">
+            </div>
+            <button class="btn btn-accent btn-full" onclick="handleLogin()">ログイン（クラウド同期）</button>
         </div>
-      </section>
-    </main>
-  </div>
+    </div>
 
-  <div id="shield" class="shield"></div>
-  <div id="toast-area" class="toast-area"></div>
+    <!-- ログイン後のメイン領域 -->
+    <div id="app-main" class="hidden">
+        <div class="topbar">
+            <div class="topbar-left">
+                <strong style="font-size:1.15rem;">K-REC Lab OS <span style="font-size:0.75rem; color:#95a5a6;">v10.0</span></strong>
+                <button id="backHomeBtn" class="btn btn-gray hidden" style="padding:6px 12px; font-size:0.8rem;" onclick="openScreen('launcher')">🏠 機能選択へ戻る</button>
+                <span id="cloudSyncStatus" class="sync-pill">☁️ 待機中</span>
+            </div>
+            <div class="topbar-right">
+                <span id="currentUserBadge" class="user-badge">👤 根田</span>
+                <button class="btn btn-gray" style="padding:6px 10px; font-size:0.78rem;" onclick="syncAllToCloud(true)">☁️ 今すぐ同期</button>
+                <button class="btn btn-gray" style="padding:6px 10px; font-size:0.78rem;" onclick="handleLogout()">ログアウト</button>
+            </div>
+        </div>
 
-  <script>
-    (function () {
-      'use strict';
+        <!-- 常駐音声コマンドバー -->
+        <div class="voice-bar">
+            <div class="voice-controls">
+                <button id="voiceToggleBtn" class="btn-voice" onclick="toggleVoice()">🎙 音声コマンド開始</button>
+                <button class="btn" style="background:#34495e; color:#fff; padding:8px 12px; font-size:0.82rem;" onclick="insertTimestampToNote()">⏱ ノートにTS挿入 (Alt+T)</button>
+                <label style="display:inline-flex; align-items:center; gap:4px; margin:0; color:#dcdde1; font-size:0.78rem; cursor:pointer;">
+                    <input type="checkbox" id="voiceFeedbackToggle" style="width:auto; margin:0;"> 音声返答あり
+                </label>
+                <span id="voiceStatus" class="voice-status">停止中</span>
+            </div>
+            <div id="voiceTranscript" class="voice-transcript">確定認識：---</div>
+        </div>
 
-      // ========================================================================
-      // 1. サンプルテンプレート (外部依存ゼロ)
-      // ========================================================================
-      const TEMPLATES = {
-        basic: {
-          html: `<div class="box">
-  <h1>CodePlay JP へようこそ</h1>
-  <p>HTML / CSS / JavaScript を安全にテストできます。</p>
-  <p class="hint">※ iPad等でのフリーズを防ぐため、編集後は上の「▶ 実行」ボタンで反映されます。</p>
-  <button id="hello-btn">テスト実行</button>
-  <div id="msg" class="msg"></div>
-</div>`,
-          css: `body {
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  background: #f1f5f9;
-  color: #0f172a;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  margin: 0;
-  padding: 16px;
-  box-sizing: border-box;
-}
-.box {
-  background: #ffffff;
-  padding: 24px;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-  max-width: 400px;
-  width: 100%;
-  text-align: center;
-}
-h1 { font-size: 1.35rem; margin: 0 0 10px; color: #0284c7; }
-p { font-size: 0.92rem; line-height: 1.6; margin: 8px 0; }
-.hint { font-size: 0.8rem; color: #64748b; }
-button {
-  margin-top: 12px;
-  padding: 10px 20px;
-  background: #0284c7;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:active { opacity: 0.85; }
-.msg { margin-top: 14px; font-weight: bold; color: #059669; min-height: 1.4em; }`,
-          js: `let count = 0;
-const btn = document.getElementById('hello-btn');
-const msg = document.getElementById('msg');
+        <!-- 1. 機能選択ランチャー -->
+        <div id="view-launcher">
+            <h2 style="font-size:1.1rem; margin:6px 0 12px 2px; color:#34495e;">使用する機能を選択してください</h2>
+            <div class="launcher-grid">
+                <div class="menu-card" style="border-top: 5px solid var(--eln-color);" onclick="openScreen('eln')">
+                    <div>
+                        <div class="menu-icon">📓</div>
+                        <div class="menu-title" style="color:var(--eln-color);">実験ノート（複数ページ＋TS）</div>
+                        <div class="menu-desc">ページ切り替え・作成に対応した文章ノート。手動・音声で文字TSを差し込み、アカウント単位でクラウド同期。</div>
+                    </div>
+                    <div style="margin-top:16px; font-weight:bold; font-size:0.85rem; color:var(--eln-color);">開く →</div>
+                </div>
 
-console.log('準備完了: ボタンを押して動作確認できます');
+                <div class="menu-card" style="border-top: 5px solid var(--scan-color);" onclick="openScreen('scan')">
+                    <div>
+                        <div class="menu-icon">📈</div>
+                        <div class="menu-title" style="color:var(--scan-color);">分光光度計・手動スキャン</div>
+                        <div class="menu-desc">波長と吸光度/透過率を手入力してスペクトル描画。複数系列の重ね描き比較、ピーク検出、CSV/ノート出力に対応。</div>
+                    </div>
+                    <div style="margin-top:16px; font-weight:bold; font-size:0.85rem; color:var(--scan-color);">開く →</div>
+                </div>
 
-btn.addEventListener('click', () => {
-  count++;
-  msg.textContent = \`実行テスト成功！（\${count}回目）\`;
-  console.info(\`ボタンクリック: \${count}回目\`);
-});`
-        },
+                <div class="menu-card" style="border-top: 5px solid var(--accent);" onclick="openScreen('inv')">
+                    <div>
+                        <div class="menu-icon">🧪</div>
+                        <div class="menu-title" style="color:var(--accent);">試薬・消耗品管理 (K-REC)</div>
+                        <div class="menu-desc">試薬・溶媒・抽出物・消耗品の在庫検索、登録、数量変更とGASクラウド同期。</div>
+                    </div>
+                    <div style="margin-top:16px; font-weight:bold; font-size:0.85rem; color:var(--accent);">開く →</div>
+                </div>
 
-        counter: {
-          html: `<div class="card">
-  <h2>カウンター</h2>
-  <div id="val" class="val">0</div>
-  <div class="row">
-    <button id="dec">-1</button>
-    <button id="rst">0</button>
-    <button id="inc">+1</button>
-  </div>
-</div>`,
-          css: `body {
-  font-family: sans-serif;
-  background: #0f172a;
-  color: #f8fafc;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  margin: 0;
-}
-.card {
-  background: #1e293b;
-  padding: 28px;
-  border-radius: 14px;
-  text-align: center;
-  width: 280px;
-}
-.val { font-size: 3.5rem; font-weight: 800; margin: 14px 0; color: #38bdf8; }
-.row { display: flex; gap: 8px; justify-content: center; }
-button {
-  padding: 10px 18px;
-  font-size: 1rem;
-  font-weight: bold;
-  border: none;
-  border-radius: 8px;
-  background: #334155;
-  color: #fff;
-  cursor: pointer;
-}
-#inc { background: #16a34a; }
-#dec { background: #dc2626; }`,
-          js: `let n = 0;
-const el = document.getElementById('val');
-const update = () => {
-  el.textContent = n;
-  console.log('現在の値:', n);
-};
-document.getElementById('inc').onclick = () => { n++; update(); };
-document.getElementById('dec').onclick = () => { n--; update(); };
-document.getElementById('rst').onclick = () => { n = 0; update(); };`
-        },
+                <div class="menu-card" style="border-top: 5px solid var(--warn);" onclick="openScreen('tmr')">
+                    <div>
+                        <div class="menu-icon">⏲</div>
+                        <div class="menu-title" style="color:var(--warn);">マルチタイマー</div>
+                        <div class="menu-desc">抽出・濃縮・水浴など複数のタイマーを同時稼働。音声での開始・停止・再開に対応。</div>
+                    </div>
+                    <div style="margin-top:16px; font-weight:bold; font-size:0.85rem; color:var(--warn);">開く →</div>
+                </div>
+            </div>
+        </div>
 
-        canvas: {
-          html: `<canvas id="cv"></canvas>`,
-          css: `html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #090d16; }
-canvas { display: block; }`,
-          js: `const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
-let w = cv.width = window.innerWidth;
-let h = cv.height = window.innerHeight;
+        <!-- 2. デジタル実験ノート（複数ページ＋文章エディタ＋文字TS挿入） -->
+        <div id="view-eln" class="panel hidden">
+            <div class="page-bar">
+                <label style="margin:0;">ノートページ:</label>
+                <select id="notePageSelect" style="width:auto; min-width:220px; padding:6px 10px; font-size:0.85rem;" onchange="switchNotePage(this.value)"></select>
+                <button class="btn btn-eln" style="padding:7px 12px; font-size:0.8rem;" onclick="createNewNotePage()">＋ 新規ページ</button>
+                <button class="btn btn-danger" style="padding:7px 10px; font-size:0.8rem;" onclick="deleteCurrentNotePage()">ページ削除</button>
+            </div>
 
-window.addEventListener('resize', () => {
-  w = cv.width = window.innerWidth;
-  h = cv.height = window.innerHeight;
-});
+            <div class="note-header-row">
+                <div style="flex:2; min-width:220px;">
+                    <label>実験タイトル / テーマ</label>
+                    <input type="text" id="noteTitleInput" placeholder="例：抽出液の可視吸光度手動スキャン（400–550 nm）" oninput="onNoteChanged()">
+                </div>
+                <div>
+                    <label>実験経過時間</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <span id="expElapsed" style="font-family:monospace; font-weight:bold; font-size:0.95rem; padding:9px 12px; background:#eef2f3; border-radius:8px;">+00:00:00</span>
+                        <button class="btn btn-gray" style="padding:9px 10px; font-size:0.78rem;" onclick="resetExpStart()">基準リセット</button>
+                    </div>
+                </div>
+            </div>
 
-const dots = Array.from({ length: 28 }, () => ({
-  x: Math.random() * w,
-  y: Math.random() * h,
-  vx: (Math.random() - 0.5) * 3,
-  vy: (Math.random() - 0.5) * 3,
-  r: Math.random() * 5 + 4,
-  c: \`hsl(\${Math.floor(Math.random() * 360)}, 80%, 60%)\`
-}));
+            <div class="note-toolbar">
+                <button class="chip-btn chip-ts" onclick="insertTimestampToNote()">⏱ タイムスタンプ挿入 (Alt+T)</button>
+                <button class="chip-btn" onclick="insertTimestampToNote('[溶媒添加] ')">+ TS:溶媒添加</button>
+                <button class="chip-btn" onclick="insertTimestampToNote('[サンプリング] ')">+ TS:サンプリング</button>
+                <button class="chip-btn" onclick="insertTimestampToNote('[減圧濃縮] ')">+ TS:減圧濃縮</button>
+                <button class="chip-btn" onclick="insertTimestampToNote('[分光測定] Abs=')">+ TS:分光測定</button>
+                <select id="elnReagentSelect" style="width:auto; padding:5px 8px; font-size:0.8rem;" onchange="insertReagentFromSelect()">
+                    <option value="">🧪 在庫試薬を挿入...</option>
+                </select>
+            </div>
 
-function loop() {
-  ctx.fillStyle = 'rgba(9, 13, 22, 0.25)';
-  ctx.fillRect(0, 0, w, h);
-  for (const d of dots) {
-    d.x += d.vx; d.y += d.vy;
-    if (d.x < d.r || d.x > w - d.r) d.vx *= -1;
-    if (d.y < d.r || d.y > h - d.r) d.vy *= -1;
-    ctx.beginPath();
-    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-    ctx.fillStyle = d.c;
-    ctx.fill();
-  }
-  requestAnimationFrame(loop);
-}
-loop();`
-        },
+            <textarea id="noteTextarea" class="note-editor" placeholder="ここに実験の手順、観察事項、測定値などを自由に書いてください。&#10;「⏱ タイムスタンプ挿入」を押すか、音声で「タイムスタンプ 〇〇」と言うと、現在の時刻と経過時間が文字としてここに差し込まれます。" oninput="onNoteChanged()"></textarea>
 
-        todo: {
-          html: `<div class="wrap">
-  <h2>簡易ToDoメモ</h2>
-  <form id="f" class="row">
-    <input id="inp" type="text" placeholder="やることを入力..." required />
-    <button type="submit">追加</button>
-  </form>
-  <ul id="list"></ul>
-</div>`,
-          css: `body { font-family: sans-serif; background: #f8fafc; padding: 16px; margin: 0; }
-.wrap { max-width: 400px; margin: 0 auto; background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
-h2 { margin: 0 0 12px; font-size: 1.15rem; }
-.row { display: flex; gap: 6px; }
-input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-button { padding: 8px 14px; background: #0284c7; color: #fff; border: none; border-radius: 6px; font-weight: bold; }
-ul { list-style: none; padding: 0; margin: 12px 0 0; }
-li { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px solid #f1f5f9; }
-li.done span { text-decoration: line-through; color: #94a3b8; }`,
-          js: `const f = document.getElementById('f');
-const inp = document.getElementById('inp');
-const list = document.getElementById('list');
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                <span id="noteSaveStatus" style="font-size:0.78rem; color:var(--muted);">自動保存済み</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-gray" style="padding:9px 12px; font-size:0.85rem;" onclick="syncAllToCloud(true)">☁️ クラウド同期</button>
+                    <button class="btn btn-eln" style="padding:9px 14px; font-size:0.85rem;" onclick="downloadNoteTxt()">💾 テキスト保存 (.txt)</button>
+                    <button class="btn btn-danger" style="padding:9px 12px; font-size:0.82rem;" onclick="clearNoteText()">白紙にする</button>
+                </div>
+            </div>
+        </div>
 
-function add(text) {
-  const li = document.createElement('li');
-  const sp = document.createElement('span');
-  sp.textContent = text;
-  sp.onclick = () => li.classList.toggle('done');
-  const del = document.createElement('button');
-  del.textContent = '削除';
-  del.style.background = '#ef4444';
-  del.onclick = () => li.remove();
-  li.append(sp, del);
-  list.appendChild(li);
-}
+        <!-- 3. 分光光度計・手動スキャンモジュール（複数サンプル重ね描き比較対応） -->
+        <div id="view-scan" class="panel hidden">
+            <h3 style="margin:0 0 10px 0; color:var(--scan-color);">📈 分光光度計 手動スキャン（波長走査・手入力・複数系列比較）</h3>
 
-f.onsubmit = (e) => {
-  e.preventDefault();
-  if (!inp.value.trim()) return;
-  add(inp.value.trim());
-  inp.value = '';
-};
-add('サンプルタスク');`
+            <div class="series-bar">
+                <label style="margin:0;">測定サンプル系列:</label>
+                <select id="scanSeriesSelect" style="width:auto; min-width:190px; padding:6px 10px; font-size:0.85rem;" onchange="switchScanSeries(this.value)"></select>
+                <input type="text" id="newSeriesNameInput" style="width:auto; min-width:160px; padding:6px 10px; font-size:0.85rem;" placeholder="新サンプル名（例：試料B）">
+                <button class="btn btn-scan" style="padding:6px 12px; font-size:0.8rem;" onclick="createScanSeries()">＋ 系列追加</button>
+                <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;">
+                    <input type="checkbox" id="overlayAllSeriesCheckbox" checked style="width:auto; margin:0;" onchange="renderScanAll()"> 全系列を重ね描き
+                </label>
+            </div>
+
+            <div class="scan-grid">
+                <div>
+                    <label>サンプル表示名</label>
+                    <input type="text" id="scanSampleInput" placeholder="例：ヘキサン抽出液" oninput="renameCurrentScanSeries()">
+                </div>
+                <div>
+                    <label>測定モード</label>
+                    <select id="scanModeSelect" onchange="changeScanMode()">
+                        <option value="Abs">吸光度 (Abs)</option>
+                        <option value="%T">透過率 (%T)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>波長 (nm)</label>
+                    <input type="number" id="scanWlInput" step="1" placeholder="例：450" onkeydown="if(event.key==='Enter') document.getElementById('scanValInput').focus()">
+                </div>
+                <div>
+                    <label>測定値 (手入力)</label>
+                    <input type="number" id="scanValInput" step="0.001" placeholder="例：0.642" onkeydown="if(event.key==='Enter') addScanPoint()">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-scan" onclick="addScanPoint()">＋ 測定点を追加</button>
+                <button class="btn btn-gray" onclick="stepNextWavelength(10)">+10 nm 進める</button>
+                <button class="btn btn-gray" onclick="stepNextWavelength(5)">+5 nm 進める</button>
+                <button class="btn btn-eln" onclick="insertScanSummaryToNote()">📓 スキャン結果をノートへ挿入</button>
+                <button class="btn btn-accent" onclick="exportScanCsv()">📄 CSV出力</button>
+                <button class="btn btn-danger" onclick="clearCurrentScanPoints()">現系列を消去</button>
+            </div>
+
+            <div id="scanSummaryBox" class="scan-summary">
+                <span>点数: 0</span>
+                <span>波長範囲: ---</span>
+                <span>最大値: ---</span>
+            </div>
+
+            <canvas id="scanCanvas" width="940" height="300"></canvas>
+
+            <div class="table-wrapper" style="margin-top:12px;">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>波長 (nm)</th><th>測定値</th><th>記録時刻</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="scanTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. 在庫管理（既存K-REC v7.8 継承） -->
+        <div id="view-inv" class="panel hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="color:var(--accent);">🧪 試薬・消耗品在庫データベース</strong>
+                <div class="lang-switch">
+                    <button id="btn-ja" class="lang-btn active" onclick="setLang('ja')">JP</button>
+                    <button id="btn-en" class="lang-btn" onclick="setLang('en')">EN</button>
+                </div>
+            </div>
+
+            <input type="text" id="searchInput" style="border-radius:25px; border:2px solid var(--accent); margin-bottom:12px;" placeholder="🔍 SEARCH..." onkeyup="displayData()">
+
+            <div class="sub-tabs">
+                <button id="tab-rea" class="sub-tab active rea" onclick="switchTab('REA')">🧪 REAGENTS</button>
+                <button id="tab-con" class="sub-tab con" onclick="switchTab('CON')">📦 CONSUMABLES</button>
+            </div>
+
+            <div class="input-grid">
+                <div><label>ID</label><input type="text" id="code" placeholder="ID"></div>
+                <div><label>CAT</label>
+                    <select id="category" onchange="toggleInputsByCat()">
+                        <option value="#27ae60">NAT</option><option value="#000080">EXT</option>
+                        <option value="#2980b9">PRO</option><option value="#e74c3c">SOL</option>
+                        <option value="#f39c12" selected>REA</option><option value="#8e44ad">CON</option>
+                    </select>
+                </div>
+                <div class="full"><label>Contents</label><input type="text" id="Contents" placeholder="名称"></div>
+                <div class="full"><label>SITE</label><input type="text" id="site" placeholder="場所"></div>
+                <div><label>DATE</label><input type="text" id="date" value="2026-12-14"></div>
+                <div><label>STOCK</label><input type="number" id="stockInput" value="1" min="1"></div>
+            </div>
+            <button class="btn btn-accent btn-full" id="saveBtn" onclick="saveData()">SYNC TO CLOUD</button>
+            <button id="cancelBtn" class="btn btn-gray btn-full hidden" onclick="clearForm()">CANCEL</button>
+
+            <div class="table-wrapper" style="margin-top:16px;">
+                <table>
+                    <thead><tr><th>ID</th><th>Contents</th><th>LOC</th><th>STOCK</th><th>DEL</th></tr></thead>
+                    <tbody id="dataBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. マルチタイマー -->
+        <div id="view-tmr" class="panel hidden">
+            <div class="input-grid">
+                <div>
+                    <label>タイマー名（ラベル）</label>
+                    <input type="text" id="timerLabelInput" placeholder="例：抽出攪拌 / エバポ / 水浴65℃">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                        <label>分</label>
+                        <input type="number" id="timerMinInput" value="5" min="0">
+                    </div>
+                    <div>
+                        <label>秒</label>
+                        <input type="number" id="timerSecInput" value="0" min="0" max="59">
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-warn btn-full" onclick="addTimerFromForm()">＋ タイマーを追加して開始</button>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                <button class="btn" style="background:#fdebd0; color:#9c640c; font-size:0.8rem;" onclick="createAndStartTimer('抽出攪拌', 10, 0)">+10分 抽出攪拌</button>
+                <button class="btn" style="background:#fdebd0; color:#9c640c; font-size:0.8rem;" onclick="createAndStartTimer('減圧濃縮', 15, 0)">+15分 減圧濃縮</button>
+                <button class="btn" style="background:#fdebd0; color:#9c640c; font-size:0.8rem;" onclick="createAndStartTimer('経時測定', 5, 0)">+5分 経時測定</button>
+                <button class="btn" style="background:#fdebd0; color:#9c640c; font-size:0.8rem;" onclick="createAndStartTimer('冷却', 3, 0)">+3分 冷却</button>
+            </div>
+
+            <div id="timerList" class="timer-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. アカウント・クラウド同期＆画面遷移
+    // ==========================================
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxR9DvzZCuCZ7eLti1VSEqEmbSzNnDUYUv5e2zf9lI0SKt8otTrcjcbjrUxZl66RrWy9Q/exec";
+    let currentAccount = null;
+    let cloudSyncTimer = null;
+
+    function createDefaultNoteStore() {
+        const firstId = 'page_' + Date.now();
+        return {
+            activePageId: firstId,
+            pages: [
+                {
+                    id: firstId,
+                    title: '実験記録 #1',
+                    content: '',
+                    startTime: Date.now(),
+                    updatedAt: new Date().toISOString()
+                }
+            ]
+        };
+    }
+
+    function createDefaultScanStore() {
+        const firstId = 'series_' + Date.now();
+        return {
+            activeSeriesId: firstId,
+            mode: 'Abs',
+            seriesList: [
+                {
+                    id: firstId,
+                    name: 'サンプルA',
+                    color: '#27ae60',
+                    points: []
+                }
+            ]
+        };
+    }
+
+    let noteStore = createDefaultNoteStore();
+    let scanStore = createDefaultScanStore();
+
+    function getCurrentNotePage() {
+        if (!noteStore.pages || noteStore.pages.length === 0) {
+            noteStore = createDefaultNoteStore();
         }
-      };
+        let page = noteStore.pages.find(p => p.id === noteStore.activePageId);
+        if (!page) {
+            page = noteStore.pages[0];
+            noteStore.activePageId = page.id;
+        }
+        return page;
+    }
 
-      // ========================================================================
-      // 2. 状態管理 & localStorage キー
-      // ========================================================================
-      const STORAGE_KEY = 'codeplay_jp_state_v2';
+    function getCurrentScanSeries() {
+        if (!scanStore.seriesList || scanStore.seriesList.length === 0) {
+            scanStore = createDefaultScanStore();
+        }
+        let s = scanStore.seriesList.find(x => x.id === scanStore.activeSeriesId);
+        if (!s) {
+            s = scanStore.seriesList[0];
+            scanStore.activeSeriesId = s.id;
+        }
+        return s;
+    }
 
-      const state = {
-        activeTab: 'html',
-        isSingleMode: false,
-        viewMode: 'split', // 'split' | 'editor' | 'preview'
-        autoRun: false,    // デフォルトOFF (iPad Safariの自動入力暴走を防止)
-        runToken: '',
-        logCount: 0,
-        lastLogSignature: '',
-        lastLogElement: null,
-        lastLogRepeat: 1,
-        rateWindowStart: 0,
-        rateWindowCount: 0,
-        circuitTripped: false,
-        debounceTimer: null,
-        saveTimer: null
-      };
+    function getUserStorageKey(user) {
+        return `krec_v10_profile_${encodeURIComponent(user || 'default')}`;
+    }
 
-      const dom = {
-        workspace: document.getElementById('workspace'),
-        viewBtns: document.querySelectorAll('.segment-btn'),
-        templateSelect: document.getElementById('template-select'),
-        autoRunCheckbox: document.getElementById('auto-run-checkbox'),
-        btnRun: document.getElementById('btn-run'),
-        btnStop: document.getElementById('btn-stop'),
-        btnScrollTop: document.getElementById('btn-scroll-top'),
-        btnReset: document.getElementById('btn-reset'),
-        btnDownload: document.getElementById('btn-download'),
-        tabBar: document.getElementById('tab-bar'),
-        singleHeader: document.getElementById('single-header'),
-        btnModeSwitch: document.getElementById('btn-mode-switch'),
-        modeSwitchLabel: document.getElementById('mode-switch-label'),
-        tabBtns: document.querySelectorAll('.tab-btn'),
-        boxes: {
-          html: document.getElementById('box-html'),
-          css: document.getElementById('box-css'),
-          js: document.getElementById('box-js'),
-          single: document.getElementById('box-single')
-        },
-        inputs: {
-          html: document.getElementById('input-html'),
-          css: document.getElementById('input-css'),
-          js: document.getElementById('input-js'),
-          single: document.getElementById('input-single')
-        },
-        gutters: {
-          html: document.getElementById('gutter-html'),
-          css: document.getElementById('gutter-css'),
-          js: document.getElementById('gutter-js'),
-          single: document.getElementById('gutter-single')
-        },
-        cursorInfo: document.getElementById('cursor-info'),
-        runStatus: document.getElementById('run-status'),
-        previewMount: document.getElementById('preview-mount'),
-        vpPc: document.getElementById('vp-pc'),
-        vpMobile: document.getElementById('vp-mobile'),
-        consoleBox: document.getElementById('console-box'),
-        consoleLogs: document.getElementById('console-logs'),
-        consoleCount: document.getElementById('console-count'),
-        consoleErrPill: document.getElementById('console-err-pill'),
-        btnConsoleToggle: document.getElementById('btn-console-toggle'),
-        btnConsoleClear: document.getElementById('btn-console-clear'),
-        toastArea: document.getElementById('toast-area')
-      };
-
-      // ========================================================================
-      // 3. ユーティリティ (トースト & localStorage保存/復元)
-      // ========================================================================
-      function showToast(text) {
-        const el = document.createElement('div');
-        el.className = 'toast-msg';
+    function setSyncStatus(text, isError = false) {
+        const el = document.getElementById('cloudSyncStatus');
+        if (!el) return;
         el.textContent = text;
-        dom.toastArea.appendChild(el);
-        requestAnimationFrame(() => el.classList.add('show'));
-        setTimeout(() => {
-          el.classList.remove('show');
-          setTimeout(() => el.remove(), 200);
-        }, 2000);
-      }
+        el.style.color = isError ? '#c0392b' : '#2c3e50';
+    }
 
-      function saveToLocalStorage() {
-        try {
-          const payload = {
-            isSingleMode: state.isSingleMode,
-            activeTab: state.activeTab,
-            html: dom.inputs.html.value,
-            css: dom.inputs.css.value,
-            js: dom.inputs.js.value,
-            single: dom.inputs.single.value
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (e) {
-          // 容量超過やプライベートブラウズ制限時は無視
-        }
-      }
+    async function handleLogin() {
+        const username = document.getElementById('loginUserInput').value.trim() || '研究者';
+        const passcode = document.getElementById('loginPassInput').value.trim();
+        const lab = document.getElementById('loginLabInput').value.trim() || '根田理化学研究所';
 
-      function scheduleSave() {
-        clearTimeout(state.saveTimer);
-        state.saveTimer = setTimeout(saveToLocalStorage, 300);
-      }
+        const key = getUserStorageKey(username);
+        const savedRaw = localStorage.getItem(key);
+        let profile = savedRaw ? JSON.parse(savedRaw) : null;
 
-      function loadFromLocalStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return false;
-          const data = JSON.parse(raw);
-          if (!data || typeof data !== 'object') return false;
-
-          dom.inputs.html.value = typeof data.html === 'string' ? data.html : TEMPLATES.basic.html;
-          dom.inputs.css.value = typeof data.css === 'string' ? data.css : TEMPLATES.basic.css;
-          dom.inputs.js.value = typeof data.js === 'string' ? data.js : TEMPLATES.basic.js;
-          dom.inputs.single.value = typeof data.single === 'string' ? data.single : '';
-
-          if (data.isSingleMode) {
-            setEditorMode(true, false);
-          } else {
-            setEditorMode(false, false);
-            if (data.activeTab && dom.inputs[data.activeTab]) {
-              switchTab(data.activeTab);
-            }
-          }
-          return true;
-        } catch (e) {
-          return false;
-        }
-      }
-
-      // ========================================================================
-      // 4. エディタ操作 (行番号同期・Tabインデント・モード切替)
-      // ========================================================================
-      function updateLineNumbers(key) {
-        const ta = dom.inputs[key];
-        const gutter = dom.gutters[key];
-        const lines = ta.value.split('\n').length;
-        const arr = new Array(lines);
-        for (let i = 0; i < lines; i++) {
-          arr[i] = i + 1;
-        }
-        gutter.innerHTML = arr.join('<br>');
-        gutter.scrollTop = ta.scrollTop;
-      }
-
-      function updateCursorInfo(ta) {
-        const pos = ta.selectionStart || 0;
-        const sub = ta.value.substring(0, pos).split('\n');
-        dom.cursorInfo.textContent = `行 ${sub.length}, 列 ${sub[sub.length - 1].length + 1} (自動保存済)`;
-      }
-
-      Object.keys(dom.inputs).forEach((key) => {
-        const ta = dom.inputs[key];
-
-        ta.addEventListener('input', () => {
-          updateLineNumbers(key);
-          updateCursorInfo(ta);
-          scheduleSave();
-          if (state.autoRun) {
-            clearTimeout(state.debounceTimer);
-            state.debounceTimer = setTimeout(runCode, 600);
-          }
-        });
-
-        ta.addEventListener('scroll', () => {
-          dom.gutters[key].scrollTop = ta.scrollTop;
-        });
-
-        ['click', 'keyup', 'focus'].forEach((evt) => {
-          ta.addEventListener(evt, () => updateCursorInfo(ta));
-        });
-
-        ta.addEventListener('keydown', (e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-            e.preventDefault();
-            runCode();
+        if (profile && profile.passcode && passcode && profile.passcode !== passcode) {
+            alert('パスコードが一致しません');
             return;
-          }
-          if (e.key === 'Tab') {
-            e.preventDefault();
+        }
+
+        currentAccount = {
+            username,
+            passcode: passcode || (profile ? profile.passcode : '0000'),
+            lab
+        };
+
+        if (profile && profile.noteStore && Array.isArray(profile.noteStore.pages) && profile.noteStore.pages.length > 0) {
+            noteStore = profile.noteStore;
+        } else {
+            noteStore = createDefaultNoteStore();
+        }
+
+        if (profile && profile.scanStore && Array.isArray(profile.scanStore.seriesList) && profile.scanStore.seriesList.length > 0) {
+            scanStore = profile.scanStore;
+        } else {
+            scanStore = createDefaultScanStore();
+        }
+
+        localStorage.setItem('krec_v10_active_user', username);
+        saveUserProfileLocal();
+
+        document.getElementById('currentUserBadge').textContent = `👤 ${username}`;
+        document.getElementById('screen-login').classList.add('hidden');
+        document.getElementById('app-main').classList.remove('hidden');
+
+        renderNotePageSelect();
+        loadCurrentNotePageToUI();
+        renderScanUI();
+        openScreen('launcher');
+
+        await pullCloudUserData(username);
+        await syncAllToCloud(false);
+    }
+
+    function handleLogout() {
+        stopVoice();
+        syncAllToCloud(false);
+        localStorage.removeItem('krec_v10_active_user');
+        currentAccount = null;
+        document.getElementById('app-main').classList.add('hidden');
+        document.getElementById('screen-login').classList.remove('hidden');
+    }
+
+    function saveUserProfileLocal() {
+        if (!currentAccount) return;
+        const payload = {
+            account: currentAccount,
+            noteStore,
+            scanStore,
+            updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(getUserStorageKey(currentAccount.username), JSON.stringify(payload));
+    }
+
+    async function pullCloudUserData(username) {
+        try {
+            setSyncStatus('☁️ クラウド確認中...');
+            const res = await fetch(`${GAS_URL}?action=getUserBundle&user=${encodeURIComponent(username)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.ok && data.bundle) {
+                const b = data.bundle;
+                const localRaw = localStorage.getItem(getUserStorageKey(username));
+                const localObj = localRaw ? JSON.parse(localRaw) : null;
+                const localTime = localObj?.updatedAt || '';
+                const cloudTime = b.updatedAt || '';
+
+                if (cloudTime && cloudTime > localTime) {
+                    if (b.account) {
+                        currentAccount = { ...currentAccount, lab: b.account.lab || currentAccount.lab };
+                    }
+                    if (b.noteStore && Array.isArray(b.noteStore.pages) && b.noteStore.pages.length > 0) {
+                        noteStore = b.noteStore;
+                        renderNotePageSelect();
+                        loadCurrentNotePageToUI();
+                    }
+                    if (b.scanStore && Array.isArray(b.scanStore.seriesList) && b.scanStore.seriesList.length > 0) {
+                        scanStore = b.scanStore;
+                        renderScanUI();
+                    }
+                    saveUserProfileLocal();
+                }
+                setSyncStatus('☁️ 同期済み');
+            } else {
+                setSyncStatus('☁️ ローカル保存済');
+            }
+        } catch (e) {
+            setSyncStatus('☁️ オフライン/ローカル');
+        }
+    }
+
+    async function syncAllToCloud(showAlert = false) {
+        if (!currentAccount) return;
+        saveUserProfileLocal();
+        setSyncStatus('☁️ 同期中...');
+        try {
+            const body = {
+                payloadType: 'user_bundle',
+                user: currentAccount.username,
+                bundle: {
+                    account: currentAccount,
+                    noteStore,
+                    scanStore,
+                    updatedAt: new Date().toISOString()
+                }
+            };
+            await fetch(GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify(body)
+            });
+            setSyncStatus(`☁️ 同期済 (${formatClock()})`);
+            if (showAlert) alert('アカウント・実験ノート・スキャンデータをクラウドへ同期しました。');
+        } catch (e) {
+            setSyncStatus('☁️ 同期保留（ローカル保存済）', true);
+            if (showAlert) alert('クラウド同期に失敗しましたが、ローカルに保存されています。');
+        }
+    }
+
+    function scheduleCloudSync() {
+        saveUserProfileLocal();
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => {
+            syncAllToCloud(false);
+        }, 2500);
+    }
+
+    function openScreen(name) {
+        ['launcher', 'eln', 'scan', 'inv', 'tmr'].forEach(v => {
+            document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+        });
+        document.getElementById('backHomeBtn').classList.toggle('hidden', name === 'launcher');
+
+        if (name === 'eln') {
+            populateReagentSelect();
+            renderNotePageSelect();
+            loadCurrentNotePageToUI();
+        } else if (name === 'scan') {
+            renderScanUI();
+        } else if (name === 'inv') {
+            displayData();
+        } else if (name === 'tmr') {
+            renderTimers();
+        }
+    }
+
+    // ==========================================
+    // 2. 実験ノート（複数ページ＋文章＋文字TS挿入）
+    // ==========================================
+    function formatDuration(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        return `+${h}:${m}:${s}`;
+    }
+
+    function formatClock(dateObj = new Date()) {
+        return dateObj.toTimeString().slice(0, 8);
+    }
+
+    function getTimestampString() {
+        const page = getCurrentNotePage();
+        const now = new Date();
+        const clock = formatClock(now);
+        const elapsed = formatDuration(now.getTime() - (page.startTime || Date.now()));
+        return `[${clock} / ${elapsed}] `;
+    }
+
+    function updateElapsedDisplay() {
+        const el = document.getElementById('expElapsed');
+        if (!el) return;
+        const page = getCurrentNotePage();
+        el.textContent = formatDuration(Date.now() - (page.startTime || Date.now()));
+    }
+
+    function resetExpStart() {
+        const page = getCurrentNotePage();
+        page.startTime = Date.now();
+        onNoteChanged();
+        updateElapsedDisplay();
+        insertTextAtCursor(`${getTimestampString()}【実験経過時間リセット】\n`, true);
+    }
+
+    function renderNotePageSelect() {
+        const sel = document.getElementById('notePageSelect');
+        if (!sel) return;
+        sel.innerHTML = noteStore.pages.map((p, idx) => {
+            const label = p.title ? `${idx + 1}. ${p.title}` : `${idx + 1}. (無題ページ)`;
+            return `<option value="${p.id}" ${p.id === noteStore.activePageId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('');
+    }
+
+    function switchNotePage(pageId) {
+        noteStore.activePageId = pageId;
+        loadCurrentNotePageToUI();
+        updateElapsedDisplay();
+        saveUserProfileLocal();
+    }
+
+    function createNewNotePage() {
+        const newId = 'page_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        const pageNum = noteStore.pages.length + 1;
+        const newPage = {
+            id: newId,
+            title: `実験記録 #${pageNum}`,
+            content: '',
+            startTime: Date.now(),
+            updatedAt: new Date().toISOString()
+        };
+        noteStore.pages.push(newPage);
+        noteStore.activePageId = newId;
+        renderNotePageSelect();
+        loadCurrentNotePageToUI();
+        updateElapsedDisplay();
+        scheduleCloudSync();
+    }
+
+    function deleteCurrentNotePage() {
+        if (noteStore.pages.length <= 1) {
+            alert('最後の1ページは削除できません。');
+            return;
+        }
+        const page = getCurrentNotePage();
+        if (!confirm(`ページ「${page.title || '無題'}」を削除しますか？`)) return;
+        noteStore.pages = noteStore.pages.filter(p => p.id !== page.id);
+        noteStore.activePageId = noteStore.pages[0].id;
+        renderNotePageSelect();
+        loadCurrentNotePageToUI();
+        updateElapsedDisplay();
+        scheduleCloudSync();
+    }
+
+    function loadCurrentNotePageToUI() {
+        const page = getCurrentNotePage();
+        document.getElementById('noteTitleInput').value = page.title || '';
+        document.getElementById('noteTextarea').value = page.content || '';
+    }
+
+    function onNoteChanged() {
+        const page = getCurrentNotePage();
+        page.title = document.getElementById('noteTitleInput').value;
+        page.content = document.getElementById('noteTextarea').value;
+        page.updatedAt = new Date().toISOString();
+        renderNotePageSelect();
+        const st = document.getElementById('noteSaveStatus');
+        if (st) st.textContent = `ローカル保存済み (${formatClock()})`;
+        scheduleCloudSync();
+    }
+
+    function insertTextAtCursor(textToInsert, forceAppend = false) {
+        const ta = document.getElementById('noteTextarea');
+        if (!ta) return;
+
+        if (forceAppend || document.activeElement !== ta) {
+            const prefix = (ta.value.length > 0 && !ta.value.endsWith('\n')) ? '\n' : '';
+            ta.value += prefix + textToInsert;
+            ta.selectionStart = ta.selectionEnd = ta.value.length;
+        } else {
             const start = ta.selectionStart;
             const end = ta.selectionEnd;
-            ta.value = ta.value.substring(0, start) + '  ' + ta.value.substring(end);
-            ta.selectionStart = ta.selectionEnd = start + 2;
-            updateLineNumbers(key);
-            updateCursorInfo(ta);
-            scheduleSave();
-          }
-        });
-      });
-
-      function switchTab(tab) {
-        state.activeTab = tab;
-        dom.tabBtns.forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.tab === tab);
-        });
-        ['html', 'css', 'js'].forEach((k) => {
-          dom.boxes[k].classList.toggle('hidden', k !== tab);
-        });
-        updateLineNumbers(tab);
-      }
-
-      dom.tabBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          switchTab(btn.dataset.tab);
-          saveToLocalStorage();
-        });
-      });
-
-      function setEditorMode(isSingle, syncContent) {
-        state.isSingleMode = isSingle;
-        if (isSingle) {
-          if (syncContent) {
-            dom.inputs.single.value = composeHtmlDocument(false, '');
-          }
-          dom.tabBar.style.display = 'none';
-          dom.singleHeader.style.display = 'flex';
-          ['html', 'css', 'js'].forEach((k) => dom.boxes[k].classList.add('hidden'));
-          dom.boxes.single.classList.remove('hidden');
-          dom.modeSwitchLabel.textContent = 'HTML/CSS/JS';
-          updateLineNumbers('single');
-        } else {
-          dom.tabBar.style.display = 'flex';
-          dom.singleHeader.style.display = 'none';
-          dom.boxes.single.classList.add('hidden');
-          switchTab(state.activeTab);
-          dom.modeSwitchLabel.textContent = '単一HTML';
+            const before = ta.value.substring(0, start);
+            const after = ta.value.substring(end);
+            const needNewline = (before.length > 0 && !before.endsWith('\n')) ? '\n' : '';
+            const inserted = needNewline + textToInsert;
+            ta.value = before + inserted + after;
+            const newPos = start + inserted.length;
+            ta.selectionStart = ta.selectionEnd = newPos;
         }
-      }
-
-      dom.btnModeSwitch.addEventListener('click', () => {
-        setEditorMode(!state.isSingleMode, true);
-        saveToLocalStorage();
-        showToast(state.isSingleMode ? '単一HTMLファイルモードに切替' : '分割モード (HTML/CSS/JS) に切替');
-      });
-
-      // レイアウト表示モード切替 (分割 / エディタのみ / プレビューのみ)
-      function setViewMode(mode) {
-        state.viewMode = mode;
-        dom.workspace.classList.remove('view-split', 'view-editor', 'view-preview');
-        dom.workspace.classList.add(`view-${mode}`);
-        dom.viewBtns.forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.view === mode);
-        });
-      }
-
-      dom.viewBtns.forEach((btn) => {
-        btn.addEventListener('click', () => setViewMode(btn.dataset.view));
-      });
-
-      // ========================================================================
-      // 5. HTMLビルド & コンソール転送フック (実行トークン付き)
-      // ========================================================================
-      function buildInterceptorScript(token) {
-        return `
-<script>
-(function() {
-  var TOKEN = ${JSON.stringify(token)};
-  var sentCount = 0;
-  var windowStart = Date.now();
-
-  function send(level, rawArgs) {
-    var now = Date.now();
-    if (now - windowStart > 1000) {
-      windowStart = now;
-      sentCount = 0;
+        onNoteChanged();
     }
-    if (sentCount >= 50) return;
-    sentCount++;
 
-    try {
-      var list = Array.prototype.slice.call(rawArgs).map(function(v) {
-        if (v === null) return 'null';
-        if (v === undefined) return 'undefined';
-        if (v instanceof Error) return v.name + ': ' + v.message;
-        if (typeof v === 'object') {
-          try { return JSON.stringify(v, null, 2); }
-          catch (e) { return Object.prototype.toString.call(v); }
+    function insertTimestampToNote(extraPrefix = '') {
+        if (document.getElementById('view-eln').classList.contains('hidden')) {
+            openScreen('eln');
         }
-        return String(v);
-      });
-      window.parent.postMessage({
-        source: 'CODEPLAY_SANDBOX',
-        token: TOKEN,
-        level: level,
-        messages: list,
-        time: new Date().toLocaleTimeString('ja-JP', { hour12: false })
-      }, '*');
-    } catch (e) {}
-  }
-
-  ['log', 'info', 'warn', 'error'].forEach(function(m) {
-    var orig = console[m];
-    console[m] = function() {
-      send(m, arguments);
-      if (orig) orig.apply(console, arguments);
-    };
-  });
-
-  window.addEventListener('error', function(ev) {
-    // Safari AutoFillやクロスオリジン固有のノイズ (Script error. 行0) を除外
-    var msg = ev && ev.message ? String(ev.message) : '';
-    var line = ev && typeof ev.lineno === 'number' ? ev.lineno : 0;
-    if ((msg === 'Script error.' || msg === 'Script error') && line === 0 && !ev.error) {
-      return;
+        const ta = document.getElementById('noteTextarea');
+        insertTextAtCursor(getTimestampString() + extraPrefix, false);
+        ta.focus();
     }
-    var loc = line > 0 ? ' (行: ' + line + ')' : '';
-    send('error', [(msg || '実行時エラー') + loc]);
-  });
 
-  window.addEventListener('unhandledrejection', function(ev) {
-    var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise拒否';
-    send('error', ['Unhandled Rejection: ' + reason]);
-  });
-})();
-<\/script>`;
-      }
+    function insertReagentFromSelect() {
+        const sel = document.getElementById('elnReagentSelect');
+        if (!sel.value) return;
+        const ta = document.getElementById('noteTextarea');
+        const start = ta.selectionStart || ta.value.length;
+        const before = ta.value.substring(0, start);
+        const after = ta.value.substring(start);
+        ta.value = before + sel.value + ' ' + after;
+        ta.selectionStart = ta.selectionEnd = start + sel.value.length + 1;
+        sel.value = '';
+        onNoteChanged();
+        ta.focus();
+    }
 
-      function composeHtmlDocument(withHook, token) {
-        const hook = withHook ? buildInterceptorScript(token) : '';
-
-        if (state.isSingleMode) {
-          const raw = dom.inputs.single.value;
-          if (!withHook) return raw;
-          if (/<head[^>]*>/i.test(raw)) {
-            return raw.replace(/<head[^>]*>/i, (m) => m + hook);
-          }
-          if (/<html[^>]*>/i.test(raw)) {
-            return raw.replace(/<html[^>]*>/i, (m) => m + '<head>' + hook + '</head>');
-          }
-          return hook + raw;
-        }
-
-        const html = dom.inputs.html.value;
-        const css = dom.inputs.css.value;
-        const js = dom.inputs.js.value;
-
-        return `<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CodePlay Preview</title>${hook}
-  <style>
-${css}
-  </style>
-</head>
-<body>
-${html}
-  <script>
-${js}
-  <\/script>
-</body>
-</html>`;
-      }
-
-      // ========================================================================
-      // 6. プレビュー実行 / 停止 / iframe完全再生成
-      // ========================================================================
-      function destroyIframe() {
-        const existing = dom.previewMount.querySelector('iframe');
-        if (existing) {
-          try {
-            existing.srcdoc = '';
-          } catch (e) {}
-          existing.remove();
-        }
-      }
-
-      function runCode() {
-        // 既存のiframeとタイマーを完全破棄
-        destroyIframe();
-        resetConsole();
-
-        // 新しい実行トークン発行（古いiframeからの遅延メッセージを遮断）
-        const token = String(Date.now()) + '_' + Math.random().toString(36).slice(2);
-        state.runToken = token;
-
-        // 新規iframeを生成してマウント
-        const iframe = document.createElement('iframe');
-        iframe.className = 'preview-iframe';
-        iframe.title = 'ライブプレビュー';
-        iframe.setAttribute(
-          'sandbox',
-          'allow-scripts allow-forms allow-modals allow-popups allow-same-origin'
-        );
-
-        dom.previewMount.appendChild(iframe);
-        iframe.srcdoc = composeHtmlDocument(true, token);
-
-        dom.runStatus.textContent = '実行中';
-        dom.runStatus.className = 'status-pill status-running';
-        saveToLocalStorage();
-      }
-
-      function stopAndClearPreview() {
-        state.runToken = '';
-        destroyIframe();
-        dom.runStatus.textContent = '停止中';
-        dom.runStatus.className = 'status-pill status-stopped';
-        showToast('プレビューを停止・クリアしました');
-      }
-
-      // ========================================================================
-      // 7. サーキットブレーカー付きコンソール
-      // ========================================================================
-      function resetConsole() {
-        state.logCount = 0;
-        state.lastLogSignature = '';
-        state.lastLogElement = null;
-        state.lastLogRepeat = 1;
-        state.rateWindowStart = Date.now();
-        state.rateWindowCount = 0;
-        state.circuitTripped = false;
-
-        dom.consoleCount.textContent = '0';
-        dom.consoleErrPill.classList.remove('visible');
-        dom.consoleLogs.innerHTML =
-          '<div class="console-empty">「▶ 実行」を押すとここに console.log やエラーが表示されます。</div>';
-      }
-
-      function escapeHtml(text) {
-        return String(text)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-      }
-
-      function pushConsoleLog(level, messages, time) {
-        if (state.circuitTripped) return;
-
-        // レート制限サーキットブレーカー: 1秒間に50件を超えたらフリーズ防止のため停止
-        const now = Date.now();
-        if (now - state.rateWindowStart > 1000) {
-          state.rateWindowStart = now;
-          state.rateWindowCount = 0;
-        }
-        state.rateWindowCount++;
-        if (state.rateWindowCount > 50) {
-          state.circuitTripped = true;
-          const warnRow = document.createElement('div');
-          warnRow.className = 'log-item error';
-          warnRow.innerHTML =
-            '<span class="log-badge">[保護停止]</span>' +
-            '<span>短時間に大量のログ/エラーが発生したため、ブラウザのフリーズを防ぐためコンソール出力を自動停止しました。</span>';
-          dom.consoleLogs.appendChild(warnRow);
-          dom.consoleLogs.scrollTop = dom.consoleLogs.scrollHeight;
-          return;
-        }
-
-        const joined = messages.join(' ');
-        // サンドボックス側でも念のため Safari AutoFill ノイズを遮断
-        if (level === 'error' && /^Script error\.?\s*(\(行:\s*0\))?$/.test(joined.trim())) {
-          return;
-        }
-
-        if (state.logCount === 0) {
-          dom.consoleLogs.innerHTML = '';
-        }
-
-        const signature = `${level}::${joined}`;
-        if (signature === state.lastLogSignature && state.lastLogElement) {
-          state.lastLogRepeat++;
-          let badge = state.lastLogElement.querySelector('.log-dup');
-          if (!badge) {
-            badge = document.createElement('span');
-            badge.className = 'log-dup';
-            state.lastLogElement.appendChild(badge);
-          }
-          badge.textContent = `×${state.lastLogRepeat}`;
-          return;
-        }
-
-        state.logCount++;
-        dom.consoleCount.textContent = String(state.logCount);
-        if (level === 'error') {
-          dom.consoleErrPill.classList.add('visible');
-        }
-
-        const labels = { log: 'LOG', info: 'INFO', warn: 'WARN', error: 'ERROR' };
-        const row = document.createElement('div');
-        row.className = `log-item ${level || 'log'}`;
-        row.innerHTML =
-          `<span class="log-ts">${escapeHtml(time || '')}</span>` +
-          `<span class="log-badge">[${labels[level] || 'LOG'}]</span>` +
-          `<span>${escapeHtml(joined)}</span>`;
-
-        dom.consoleLogs.appendChild(row);
-        dom.consoleLogs.scrollTop = dom.consoleLogs.scrollHeight;
-
-        state.lastLogSignature = signature;
-        state.lastLogElement = row;
-        state.lastLogRepeat = 1;
-      }
-
-      window.addEventListener('message', (event) => {
-        const d = event.data;
-        if (!d || d.source !== 'CODEPLAY_SANDBOX') return;
-        // 現在の実行セッション以外の遅延メッセージは破棄
-        if (!state.runToken || d.token !== state.runToken) return;
-        pushConsoleLog(d.level, d.messages || [], d.time || '');
-      });
-
-      // ========================================================================
-      // 8. ボタンイベント各種
-      // ========================================================================
-      dom.btnRun.addEventListener('click', () => {
-        runCode();
-        showToast('コードを実行しました');
-      });
-
-      dom.btnStop.addEventListener('click', stopAndClearPreview);
-
-      dom.btnScrollTop.addEventListener('click', () => {
-        const activeKey = state.isSingleMode ? 'single' : state.activeTab;
-        const ta = dom.inputs[activeKey];
-        if (!ta) return;
-        ta.scrollTop = 0;
-        ta.scrollLeft = 0;
-        dom.gutters[activeKey].scrollTop = 0;
-        try {
-          ta.setSelectionRange(0, 0);
-        } catch (e) {}
-        updateCursorInfo(ta);
-        showToast('1行目（先頭）に戻りました');
-      });
-
-      dom.autoRunCheckbox.addEventListener('change', (e) => {
-        state.autoRun = e.target.checked;
-        showToast(state.autoRun ? '自動実行: ON' : '自動実行: OFF（手動実行モード）');
-      });
-
-      dom.templateSelect.addEventListener('change', (e) => {
-        const key = e.target.value;
-        const tpl = TEMPLATES[key] || TEMPLATES.basic;
-        dom.inputs.html.value = tpl.html;
-        dom.inputs.css.value = tpl.css;
-        dom.inputs.js.value = tpl.js;
-        if (state.isSingleMode) {
-          dom.inputs.single.value = composeHtmlDocument(false, '');
-          updateLineNumbers('single');
-        } else {
-          ['html', 'css', 'js'].forEach(updateLineNumbers);
-        }
-        saveToLocalStorage();
-        runCode();
-        showToast('サンプルを読み込みました');
-      });
-
-      dom.btnReset.addEventListener('click', () => {
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch (e) {}
-        dom.templateSelect.value = 'basic';
-        dom.inputs.html.value = TEMPLATES.basic.html;
-        dom.inputs.css.value = TEMPLATES.basic.css;
-        dom.inputs.js.value = TEMPLATES.basic.js;
-        setEditorMode(false, false);
-        ['html', 'css', 'js'].forEach(updateLineNumbers);
-        runCode();
-        showToast('初期コードにリセットしました');
-      });
-
-      dom.btnDownload.addEventListener('click', () => {
-        const content = composeHtmlDocument(false, '');
-        const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+    function downloadNoteTxt() {
+        const page = getCurrentNotePage();
+        const title = page.title || '実験ノート';
+        const header = `実験者: ${currentAccount?.username || ''}\nタイトル: ${title}\n作成日時: ${new Date().toLocaleString('ja-JP')}\n========================================\n\n`;
+        const blob = new Blob([header + page.content], { type: 'text/plain;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'index.html';
-        document.body.appendChild(a);
+        a.download = `${title}_${new Date().toISOString().slice(0,10)}.txt`;
         a.click();
-        document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('index.html をダウンロードしました');
-      });
+    }
 
-      // PC幅 / スマホ幅切替
-      dom.vpPc.addEventListener('click', () => {
-        dom.previewMount.classList.remove('mobile-frame');
-        dom.vpPc.classList.add('active');
-        dom.vpMobile.classList.remove('active');
-      });
+    function clearNoteText() {
+        if (!confirm('現在のページの文章をすべて消去しますか？')) return;
+        document.getElementById('noteTextarea').value = '';
+        onNoteChanged();
+    }
 
-      dom.vpMobile.addEventListener('click', () => {
-        dom.previewMount.classList.add('mobile-frame');
-        dom.vpMobile.classList.add('active');
-        dom.vpPc.classList.remove('active');
-      });
+    // ==========================================
+    // 3. 分光光度計・手動スキャンモジュール
+    // ==========================================
+    const SERIES_COLORS = ['#27ae60', '#2980b9', '#e67e22', '#8e44ad', '#e74c3c', '#16a085'];
 
-      // コンソール開閉・クリア
-      dom.btnConsoleToggle.addEventListener('click', () => {
-        dom.consoleBox.classList.toggle('collapsed');
-      });
+    function renderSeriesSelect() {
+        const sel = document.getElementById('scanSeriesSelect');
+        if (!sel) return;
+        sel.innerHTML = scanStore.seriesList.map(s =>
+            `<option value="${s.id}" ${s.id === scanStore.activeSeriesId ? 'selected' : ''}>${escapeHtml(s.name)} (${s.points.length}点)</option>`
+        ).join('');
+    }
 
-      dom.btnConsoleClear.addEventListener('click', resetConsole);
+    function switchScanSeries(seriesId) {
+        scanStore.activeSeriesId = seriesId;
+        saveUserProfileLocal();
+        renderScanUI();
+    }
 
-      // ========================================================================
-      // 9. スプリットバーのドラッグリサイズ
-      // ========================================================================
-      function setupResizers() {
-        const editorPane = document.getElementById('editor-pane');
-        const outputPane = document.getElementById('output-pane');
-        const resizerX = document.getElementById('resizer-x');
-        const resizerY = document.getElementById('resizer-y');
-        const shield = document.getElementById('shield');
+    function createScanSeries() {
+        const input = document.getElementById('newSeriesNameInput');
+        const name = input.value.trim() || `サンプル${String.fromCharCode(65 + scanStore.seriesList.length)}`;
+        const id = 'series_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        const color = SERIES_COLORS[scanStore.seriesList.length % SERIES_COLORS.length];
+        scanStore.seriesList.push({ id, name, color, points: [] });
+        scanStore.activeSeriesId = id;
+        input.value = '';
+        scheduleCloudSync();
+        renderScanUI();
+    }
 
-        let dragAxis = null;
+    function renameCurrentScanSeries() {
+        const s = getCurrentScanSeries();
+        s.name = document.getElementById('scanSampleInput').value.trim() || '名称未設定';
+        renderSeriesSelect();
+        scheduleCloudSync();
+    }
 
-        function startDragX(e) {
-          if (e.cancelable) e.preventDefault();
-          dragAxis = 'x';
-          resizerX.classList.add('dragging');
-          shield.style.cursor = window.innerWidth <= 768 ? 'row-resize' : 'col-resize';
-          shield.classList.add('active');
+    function changeScanMode() {
+        scanStore.mode = document.getElementById('scanModeSelect').value;
+        scheduleCloudSync();
+        renderScanAll();
+    }
+
+    function addScanPoint() {
+        const wlRaw = document.getElementById('scanWlInput').value.trim();
+        const valRaw = document.getElementById('scanValInput').value.trim();
+        const wl = parseFloat(wlRaw);
+        const val = parseFloat(valRaw);
+        if (Number.isNaN(wl) || Number.isNaN(val)) {
+            alert('波長 (nm) と測定値の両方を数値で入力してください。');
+            return;
         }
+        const s = getCurrentScanSeries();
+        s.points.push({ wl, val, time: formatClock() });
+        s.points.sort((a, b) => a.wl - b.wl);
 
-        function startDragY(e) {
-          if (e.cancelable) e.preventDefault();
-          dragAxis = 'y';
-          resizerY.classList.add('dragging');
-          shield.style.cursor = 'row-resize';
-          shield.classList.add('active');
+        document.getElementById('scanValInput').value = '';
+        document.getElementById('scanValInput').focus();
+        scheduleCloudSync();
+        renderScanUI();
+    }
+
+    function stepNextWavelength(delta) {
+        const s = getCurrentScanSeries();
+        const wlInput = document.getElementById('scanWlInput');
+        const cur = parseFloat(wlInput.value);
+        if (!Number.isNaN(cur)) {
+            wlInput.value = cur + delta;
+        } else if (s.points.length > 0) {
+            wlInput.value = s.points[s.points.length - 1].wl + delta;
+        } else {
+            wlInput.value = 400;
         }
+        document.getElementById('scanValInput').focus();
+    }
 
-        function moveDrag(clientX, clientY) {
-          if (!dragAxis) return;
-          if (dragAxis === 'x') {
-            const rect = dom.workspace.getBoundingClientRect();
-            if (window.innerWidth > 768) {
-              const pct = ((clientX - rect.left) / rect.width) * 100;
-              editorPane.style.width = `${Math.min(Math.max(pct, 20), 80)}%`;
-            } else {
-              const pct = ((clientY - rect.top) / rect.height) * 100;
-              const clamped = Math.min(Math.max(pct, 20), 80);
-              editorPane.style.flex = `0 0 ${clamped}%`;
-              editorPane.style.height = `${clamped}%`;
+    function deleteScanPoint(index) {
+        const s = getCurrentScanSeries();
+        s.points.splice(index, 1);
+        scheduleCloudSync();
+        renderScanUI();
+    }
+
+    function clearCurrentScanPoints() {
+        const s = getCurrentScanSeries();
+        if (!confirm(`系列「${s.name}」の測定点をすべて消去しますか？`)) return;
+        s.points = [];
+        scheduleCloudSync();
+        renderScanUI();
+    }
+
+    function getSeriesStats(points) {
+        if (!points || points.length === 0) return null;
+        let minWl = Infinity, maxWl = -Infinity;
+        let maxVal = -Infinity, peakWl = null;
+        points.forEach(p => {
+            if (p.wl < minWl) minWl = p.wl;
+            if (p.wl > maxWl) maxWl = p.wl;
+            if (p.val > maxVal) {
+                maxVal = p.val;
+                peakWl = p.wl;
             }
-          } else if (dragAxis === 'y') {
-            const rect = outputPane.getBoundingClientRect();
-            const maxH = Math.max(80, rect.height * 0.45);
-            const h = Math.min(Math.max(rect.bottom - clientY, 32), maxH);
-            dom.consoleBox.style.height = `${h}px`;
-            dom.consoleBox.classList.toggle('collapsed', h <= 36);
-          }
+        });
+        return { minWl, maxWl, maxVal, peakWl };
+    }
+
+    function renderScanUI() {
+        const s = getCurrentScanSeries();
+        document.getElementById('scanSampleInput').value = s.name || '';
+        document.getElementById('scanModeSelect').value = scanStore.mode || 'Abs';
+        renderSeriesSelect();
+        renderScanAll();
+    }
+
+    function renderScanAll() {
+        const s = getCurrentScanSeries();
+        const mode = scanStore.mode || 'Abs';
+        const tbody = document.getElementById('scanTableBody');
+        const summary = document.getElementById('scanSummaryBox');
+        if (!tbody || !summary) return;
+
+        tbody.innerHTML = s.points.map((p, idx) => `
+            <tr>
+                <td>${idx + 1}</td>
+                <td><strong>${p.wl}</strong> nm</td>
+                <td>${p.val} ${mode}</td>
+                <td style="font-family:monospace; font-size:0.8rem;">${p.time}</td>
+                <td><button class="del-btn" onclick="deleteScanPoint(${idx})">×</button></td>
+            </tr>
+        `).join('');
+
+        const stats = getSeriesStats(s.points);
+        if (!stats) {
+            summary.innerHTML = `<span>系列: ${escapeHtml(s.name)}</span><span>点数: 0</span><span>波長範囲: ---</span><span>最大値: ---</span>`;
+        } else {
+            summary.innerHTML = `
+                <span>系列: ${escapeHtml(s.name)}</span>
+                <span>点数: ${s.points.length}</span>
+                <span>波長範囲: ${stats.minWl} – ${stats.maxWl} nm</span>
+                <span>最大値: ${stats.maxVal} ${mode} (@ ${stats.peakWl} nm)</span>
+            `;
         }
 
-        function endDrag() {
-          if (!dragAxis) return;
-          dragAxis = null;
-          resizerX.classList.remove('dragging');
-          resizerY.classList.remove('dragging');
-          shield.classList.remove('active');
+        drawScanChart(mode);
+    }
+
+    function drawScanChart(mode) {
+        const canvas = document.getElementById('scanCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 62, padR = 24, padT = 26, padB = 44;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        ctx.strokeStyle = '#95a5a6';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#34495e';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Wavelength (nm)', padL + plotW / 2 - 45, h - 10);
+        ctx.fillText(mode, 10, padT + 12);
+
+        const overlayAll = document.getElementById('overlayAllSeriesCheckbox')?.checked;
+        const targetSeries = overlayAll
+            ? scanStore.seriesList.filter(x => x.points.length > 0)
+            : [getCurrentScanSeries()].filter(x => x.points.length > 0);
+
+        const allPts = targetSeries.flatMap(x => x.points);
+        if (allPts.length === 0) {
+            ctx.fillStyle = '#95a5a6';
+            ctx.fillText('波長と測定値を追加するとスペクトル曲線が表示されます', padL + 40, padT + plotH / 2);
+            return;
         }
 
-        resizerX.addEventListener('mousedown', startDragX);
-        resizerX.addEventListener('touchstart', startDragX, { passive: false });
+        const minWl = Math.min(...allPts.map(p => p.wl));
+        const maxWl = Math.max(...allPts.map(p => p.wl));
+        const wlSpan = (maxWl - minWl) || 1;
 
-        resizerY.addEventListener('mousedown', startDragY);
-        resizerY.addEventListener('touchstart', startDragY, { passive: false });
+        const minVal = Math.min(0, ...allPts.map(p => p.val));
+        const maxValRaw = Math.max(...allPts.map(p => p.val));
+        const maxVal = (maxValRaw === minVal) ? (minVal + 1) : maxValRaw * 1.12;
+        const valSpan = maxVal - minVal;
 
-        window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
-        window.addEventListener(
-          'touchmove',
-          (e) => {
-            if (!dragAxis || !e.touches || !e.touches[0]) return;
-            if (e.cancelable) e.preventDefault();
-            moveDrag(e.touches[0].clientX, e.touches[0].clientY);
-          },
-          { passive: false }
-        );
+        const toX = wl => padL + ((wl - minWl) / wlSpan) * plotW;
+        const toY = val => padT + plotH - ((val - minVal) / valSpan) * plotH;
 
-        window.addEventListener('mouseup', endDrag);
-        window.addEventListener('touchend', endDrag);
-        window.addEventListener('touchcancel', endDrag);
-      }
-          } else if (dragAxis === 'y') {
-            const rect = outputPane.getBoundingClientRect();
-            const h = Math.min(Math.max(rect.bottom - e.clientY, 32), rect.height - 80);
-            dom.consoleBox.style.height = `${h}px`;
-            dom.consoleBox.classList.toggle('collapsed', h <= 36);
-          }
+        ctx.fillStyle = '#7f8c8d';
+        ctx.fillText(maxVal.toFixed(2), 8, padT + 28);
+        ctx.fillText(minVal.toFixed(2), 8, padT + plotH);
+        ctx.fillText(`${minWl}`, padL, padT + plotH + 18);
+        ctx.fillText(`${maxWl}`, padL + plotW - 28, padT + plotH + 18);
+
+        let legendX = padL + 10;
+        targetSeries.forEach((ser, sIdx) => {
+            const color = ser.color || SERIES_COLORS[sIdx % SERIES_COLORS.length];
+
+            ctx.fillStyle = color;
+            ctx.fillRect(legendX, 6, 12, 12);
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillText(ser.name, legendX + 16, 16);
+            legendX += ctx.measureText(ser.name).width + 34;
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ser.points.forEach((p, i) => {
+                const x = toX(p.wl);
+                const y = toY(p.val);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            ser.points.forEach(p => {
+                const x = toX(p.wl);
+                const y = toY(p.val);
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        });
+    }
+
+    function insertScanSummaryToNote() {
+        const s = getCurrentScanSeries();
+        const stats = getSeriesStats(s.points);
+        if (!stats) {
+            alert('挿入する測定データがありません。');
+            return;
+        }
+        const mode = scanStore.mode || 'Abs';
+        const ptsText = s.points.map(p => `${p.wl}nm:${p.val}`).join(', ');
+        const line = `${getTimestampString()}【手動スキャン:${s.name}】(${mode}) Peak=${stats.maxVal}${mode}@${stats.peakWl}nm [${ptsText}]\n`;
+        insertTextAtCursor(line, true);
+        openScreen('eln');
+    }
+
+    function exportScanCsv() {
+        const s = getCurrentScanSeries();
+        if (!s.points || s.points.length === 0) return alert('出力するデータがありません。');
+        const mode = scanStore.mode || 'Abs';
+        const rows = [['Index', 'Series', 'Wavelength_nm', mode, 'Time']];
+        s.points.forEach((p, i) => rows.push([i + 1, s.name, p.wl, p.val, p.time]));
+        const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `manual_scan_${s.name}_${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ==========================================
+    // 4. K-REC 在庫管理（既存ロジック継承）
+    // ==========================================
+    let db = [];
+    let editIndex = -1;
+    let currentTab = 'REA';
+    let currentLang = 'ja';
+    const translationCache = {};
+
+    function getCatName(color) {
+        const mapping = {'#27ae60':'NAT','#000080':'EXT','#2980b9':'PRO','#e74c3c':'SOL','#f39c12':'REA','#8e44ad':'CON'};
+        return mapping[color] || 'ETC';
+    }
+
+    async function translateText(text, targetLang) {
+        if (!text || text === "---") return text;
+        const cacheKey = `${text}_${targetLang}`;
+        if (translationCache[cacheKey]) return translationCache[cacheKey];
+        try {
+            const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURI(text)}`);
+            const data = await res.json();
+            const translated = data[0][0][0];
+            translationCache[cacheKey] = translated;
+            return translated;
+        } catch (e) { return text; }
+    }
+
+    function setLang(lang) {
+        currentLang = lang;
+        document.getElementById('btn-ja').classList.toggle('active', lang === 'ja');
+        document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+        displayData();
+    }
+
+    function toggleInputsByCat() {
+        const cat = document.getElementById('category').value;
+        const isCon = (getCatName(cat) === 'CON');
+        document.getElementById('date').disabled = isCon;
+        if (isCon) document.getElementById('date').value = "---";
+        else if (document.getElementById('date').value === "---") document.getElementById('date').value = "2026-12-14";
+    }
+
+    function switchTab(type) {
+        currentTab = type;
+        document.getElementById('tab-rea').classList.toggle('active', type === 'REA');
+        document.getElementById('tab-con').classList.toggle('active', type === 'CON');
+        document.getElementById('category').value = (type === 'REA') ? '#f39c12' : '#8e44ad';
+        toggleInputsByCat();
+        displayData();
+    }
+
+    async function loadData() {
+        try {
+            const res = await fetch(GAS_URL);
+            const json = await res.json();
+            if (Array.isArray(json)) {
+                db = json;
+                localStorage.setItem('krec_db_cache', JSON.stringify(db));
+                populateReagentSelect();
+                displayData();
+            }
+        } catch (e) {
+            const cached = localStorage.getItem('krec_db_cache');
+            if (cached) {
+                db = JSON.parse(cached);
+                populateReagentSelect();
+                displayData();
+            }
+        }
+    }
+
+    async function syncData() {
+        localStorage.setItem('krec_db_cache', JSON.stringify(db));
+        populateReagentSelect();
+        const btn = document.getElementById('saveBtn');
+        btn.innerText = "SYNCING...";
+        try {
+            await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(db) });
+        } catch (e) { alert("Sync Failed"); }
+        btn.innerText = "SYNC TO CLOUD";
+        clearForm();
+        displayData();
+    }
+
+    function startEdit(idx) {
+        editIndex = idx;
+        const item = db[idx];
+        document.getElementById('code').value = item.code;
+        document.getElementById('Contents').value = item.mat || "";
+        document.getElementById('site').value = item.site || "";
+        document.getElementById('date').value = item.date;
+        document.getElementById('category').value = item.cat;
+        document.getElementById('stockInput').value = item.stock;
+        toggleInputsByCat();
+        document.getElementById('saveBtn').innerText = "UPDATE DATA";
+        document.getElementById('saveBtn').style.background = "#f39c12";
+        document.getElementById('cancelBtn').classList.remove('hidden');
+        window.scrollTo(0, 0);
+    }
+
+    function clearForm() {
+        editIndex = -1;
+        document.getElementById('code').value = "";
+        document.getElementById('Contents').value = "";
+        document.getElementById('stockInput').value = 1;
+        document.getElementById('saveBtn').innerText = "SYNC TO CLOUD";
+        document.getElementById('saveBtn').style.background = (currentTab === 'REA') ? "#2980b9" : "#8e44ad";
+        document.getElementById('cancelBtn').classList.add('hidden');
+        toggleInputsByCat();
+    }
+
+    async function saveData() {
+        const code = document.getElementById('code').value.trim();
+        const mat = document.getElementById('Contents').value.trim();
+        const cat = document.getElementById('category').value;
+        const site = document.getElementById('site').value.trim();
+        const date = document.getElementById('date').value.trim();
+        const inputStock = parseInt(document.getElementById('stockInput').value);
+        if (!code) return alert("ID is required");
+        if (editIndex > -1) {
+            db[editIndex] = { ...db[editIndex], code, mat, cat, site, date, stock: inputStock };
+        } else {
+            const index = db.findIndex(item => item.code === code);
+            if (index > -1) {
+                db[index].stock += (getCatName(cat) === 'CON') ? inputStock : 1;
+                db[index].date = date;
+                if (mat) db[index].mat = mat;
+                if (site) db[index].site = site;
+                db[index].cat = cat;
+            } else {
+                db.push({ code, mat, cat, site, date, stock: inputStock });
+            }
+        }
+        await syncData();
+    }
+
+    async function displayData() {
+        const body = document.getElementById('dataBody');
+        if (!body) return;
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        body.innerHTML = "";
+
+        const filtered = db.filter(item => {
+            const catName = getCatName(item.cat);
+            const matchesTab = (currentTab === 'REA') ? catName !== 'CON' : catName === 'CON';
+            const transMat = translationCache[`${item.mat}_${currentLang}`] || "";
+            const searchable = (item.code + (item.mat || "") + (item.site || "") + transMat).toLowerCase();
+            return matchesTab && searchable.includes(query);
         });
 
-        window.addEventListener('mouseup', () => {
-          if (!dragAxis) return;
-          dragAxis = null;
-          resizerX.classList.remove('dragging');
-          resizerY.classList.remove('dragging');
-          shield.classList.remove('active');
-        });
-      }
+        for (const item of [...filtered].reverse()) {
+            const originalIndex = db.indexOf(item);
+            const row = body.insertRow();
+            row.onclick = () => startEdit(originalIndex);
 
-      // ========================================================================
-      // 10. 初期化
-      // ========================================================================
-      setupResizers();
-      const restored = loadFromLocalStorage();
-      if (!restored) {
-        dom.inputs.html.value = TEMPLATES.basic.html;
-        dom.inputs.css.value = TEMPLATES.basic.css;
-        dom.inputs.js.value = TEMPLATES.basic.js;
-        ['html', 'css', 'js'].forEach(updateLineNumbers);
-      }
-      runCode();
-    })();
-  </script>
+            const dispMat = await translateText(item.mat || '---', currentLang);
+            const dispSite = await translateText(item.site || '---', currentLang);
+
+            row.innerHTML = `
+                <td><span class="code-display">${item.code}</span><br><span class="cat-badge" style="background:${item.cat};">${getCatName(item.cat)}</span></td>
+                <td><strong>${dispMat}</strong></td>
+                <td>${dispSite}</td>
+                <td style="font-weight:bold; color:var(--accent); text-align:center;">${item.stock}</td>
+                <td><button class="del-btn" onclick="event.stopPropagation(); reduceStock(${originalIndex})">×</button></td>
+            `;
+        }
+    }
+
+    async function reduceStock(idx) {
+        if (db[idx].stock > 1) db[idx].stock--;
+        else if (confirm("Delete?")) db.splice(idx, 1);
+        await syncData();
+    }
+
+    function populateReagentSelect() {
+        const sel = document.getElementById('elnReagentSelect');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">🧪 在庫試薬を挿入...</option>';
+        db.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = `[${item.code}:${item.mat || ''}]`;
+            opt.textContent = `${item.code} : ${item.mat || '(名称なし)'} (在庫:${item.stock})`;
+            sel.appendChild(opt);
+        });
+    }
+
+    // ==========================================
+    // 5. マルチタイマー
+    // ==========================================
+    let timers = [];
+
+    function addTimerFromForm() {
+        const label = document.getElementById('timerLabelInput').value.trim() || 'ラボタイマー';
+        const min = parseInt(document.getElementById('timerMinInput').value || '0', 10);
+        const sec = parseInt(document.getElementById('timerSecInput').value || '0', 10);
+        createAndStartTimerBySeconds(label, Math.max(1, min * 60 + sec));
+        document.getElementById('timerLabelInput').value = '';
+    }
+
+    function createAndStartTimer(label, min, sec) {
+        createAndStartTimerBySeconds(label, Math.max(1, min * 60 + sec));
+    }
+
+    function createAndStartTimerBySeconds(label, totalSec) {
+        timers.unshift({
+            id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            label,
+            totalSec,
+            remainSec: totalSec,
+            running: true,
+            done: false
+        });
+        insertTextAtCursor(`${getTimestampString()}【タイマー開始】${label}（${formatSecClock(totalSec)}）\n`, true);
+        renderTimers();
+    }
+
+    function toggleTimerRun(id) {
+        const t = timers.find(x => x.id === id);
+        if (!t || t.done) return;
+        t.running = !t.running;
+        renderTimers();
+    }
+
+    function resetTimerItem(id) {
+        const t = timers.find(x => x.id === id);
+        if (!t) return;
+        t.remainSec = t.totalSec;
+        t.running = false;
+        t.done = false;
+        renderTimers();
+    }
+
+    function removeTimerItem(id) {
+        timers = timers.filter(x => x.id !== id);
+        renderTimers();
+    }
+
+    function formatSecClock(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function beepAlert() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.45);
+        } catch (e) {}
+    }
+
+    setInterval(() => {
+        updateElapsedDisplay();
+        let changed = false;
+        timers.forEach(t => {
+            if (t.running && t.remainSec > 0) {
+                t.remainSec--;
+                changed = true;
+                if (t.remainSec === 0) {
+                    t.running = false;
+                    t.done = true;
+                    beepAlert();
+                    speak(`${t.label}のタイマーが終了しました`);
+                    insertTextAtCursor(`${getTimestampString()}【タイマー完了】${t.label}\n`, true);
+                }
+            }
+        });
+        if (changed) renderTimers();
+    }, 1000);
+
+    function renderTimers() {
+        const list = document.getElementById('timerList');
+        if (!list) return;
+        if (timers.length === 0) {
+            list.innerHTML = '<p style="color:#7f8c8d; font-size:0.9rem;">稼働中のタイマーはありません。</p>';
+            return;
+        }
+        list.innerHTML = timers.map(t => `
+            <div class="timer-card ${t.done ? 'done' : ''}">
+                <div style="font-weight:bold; font-size:0.95rem;">${escapeHtml(t.label)}</div>
+                <div class="timer-clock">${t.done ? '00:00 (完了)' : formatSecClock(t.remainSec)}</div>
+                <div class="timer-actions">
+                    ${!t.done ? `<button class="btn btn-warn" style="padding:6px 10px; font-size:0.8rem;" onclick="toggleTimerRun('${t.id}')">${t.running ? '一時停止' : '再開'}</button>` : ''}
+                    <button class="btn btn-gray" style="padding:6px 10px; font-size:0.8rem;" onclick="resetTimerItem('${t.id}')">リセット</button>
+                    <button class="btn btn-danger" style="padding:6px 10px; font-size:0.8rem;" onclick="removeTimerItem('${t.id}')">削除</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ==========================================
+    // 6. 音声認識（ループ完全防止・確定発話のみ）
+    // ==========================================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let voiceActive = false;
+    let ignoreUntil = 0;
+
+    function speak(text) {
+        const allowSpeak = document.getElementById('voiceFeedbackToggle')?.checked;
+        if (!allowSpeak || !('speechSynthesis' in window)) return;
+
+        ignoreUntil = Date.now() + 2500;
+        if (recognition && voiceActive) {
+            try { recognition.stop(); } catch (e) {}
+        }
+
+        const uttr = new SpeechSynthesisUtterance(text);
+        uttr.lang = 'ja-JP';
+        uttr.rate = 1.05;
+        uttr.onend = () => {
+            ignoreUntil = Date.now() + 800;
+            if (voiceActive && recognition) {
+                try { recognition.start(); } catch (e) {}
+            }
+        };
+        window.speechSynthesis.speak(uttr);
+    }
+
+    function toggleVoice() {
+        if (!SpeechRecognition) {
+            alert('このブラウザは音声認識に対応していません。ChromeまたはEdgeをお試しください。');
+            return;
+        }
+        if (!voiceActive) startVoice();
+        else stopVoice();
+    }
+
+    function startVoice() {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ja-JP';
+        recognition.continuous = true;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+            voiceActive = true;
+            const btn = document.getElementById('voiceToggleBtn');
+            btn.textContent = '🛑 音声コマンド停止';
+            btn.classList.add('listening');
+            document.getElementById('voiceStatus').textContent = '聞き取り中（確定発話のみ記録）';
+        };
+
+        recognition.onresult = (event) => {
+            if (Date.now() < ignoreUntil) return;
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const res = event.results[i];
+                if (!res.isFinal) continue;
+                const transcript = res[0].transcript.trim();
+                if (!transcript) continue;
+
+                if (transcript.includes('タイムスタンプを記録しました') ||
+                    transcript.includes('タイマーを開始しました') ||
+                    transcript.includes('タイマーが終了しました')) {
+                    continue;
+                }
+
+                document.getElementById('voiceTranscript').textContent = `確定認識：「${transcript}」`;
+                handleVoiceCommand(transcript);
+            }
+        };
+
+        recognition.onerror = (e) => {
+            if (e.error !== 'no-speech' && e.error !== 'aborted') {
+                document.getElementById('voiceStatus').textContent = `音声エラー: ${e.error}`;
+            }
+        };
+
+        recognition.onend = () => {
+            if (voiceActive && Date.now() >= ignoreUntil) {
+                try { recognition.start(); } catch (e) {}
+            }
+        };
+
+        try { recognition.start(); } catch (e) {}
+    }
+
+    function stopVoice() {
+        voiceActive = false;
+        ignoreUntil = 0;
+        if (recognition) {
+            try { recognition.stop(); } catch (e) {}
+        }
+        const btn = document.getElementById('voiceToggleBtn');
+        btn.textContent = '🎙 音声コマンド開始';
+        btn.classList.remove('listening');
+        document.getElementById('voiceStatus').textContent = '停止中';
+    }
+
+    function handleVoiceCommand(raw) {
+        const text = raw.replace(/\s+/g, '');
+
+        if (/^(タイムスタンプ|記録|メモ|ログ)/.test(text)) {
+            const body = raw.replace(/^(タイムスタンプ|記録|メモ|ログ)\s*/i, '').trim();
+            insertTextAtCursor(`${getTimestampString()}${body}\n`, true);
+            speak('タイムスタンプを記録しました');
+            return;
+        }
+
+        if (text.includes('一時停止') || text.includes('ストップ')) {
+            timers.forEach(t => { if (t.running) t.running = false; });
+            renderTimers();
+            speak('タイマーを一時停止しました');
+            return;
+        }
+        if (text.includes('再開')) {
+            timers.forEach(t => { if (!t.done) t.running = true; });
+            renderTimers();
+            speak('タイマーを再開しました');
+            return;
+        }
+
+        const minMatch = raw.match(/(\d+)\s*分/);
+        const secMatch = raw.match(/(\d+)\s*秒/);
+        if (minMatch || secMatch || text.includes('タイマー')) {
+            const m = minMatch ? parseInt(minMatch[1], 10) : 0;
+            const s = secMatch ? parseInt(secMatch[1], 10) : 0;
+            const total = m * 60 + s;
+            if (total > 0) {
+                let label = raw
+                    .replace(/\d+\s*分/g, '')
+                    .replace(/\d+\s*秒/g, '')
+                    .replace(/タイマー|セット|スタート|開始|して|で/g, '')
+                    .trim() || '音声タイマー';
+                createAndStartTimerBySeconds(label, total);
+                speak(`${label}、${m > 0 ? m + '分' : ''}${s > 0 ? s + '秒' : ''}のタイマーを開始しました`);
+                return;
+            }
+        }
+
+        insertTextAtCursor(`${getTimestampString()}${raw}\n`, true);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.altKey && (e.key === 't' || e.key === 'T')) {
+            e.preventDefault();
+            insertTimestampToNote();
+        }
+    });
+
+    window.onload = async () => {
+        await loadData();
+        updateElapsedDisplay();
+
+        const activeUser = localStorage.getItem('krec_v10_active_user');
+        if (activeUser) {
+            const raw = localStorage.getItem(getUserStorageKey(activeUser));
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                currentAccount = parsed.account || { username: activeUser, passcode: '0000', lab: '根田理化学研究所' };
+                noteStore = (parsed.noteStore && Array.isArray(parsed.noteStore.pages) && parsed.noteStore.pages.length > 0)
+                    ? parsed.noteStore : createDefaultNoteStore();
+                scanStore = (parsed.scanStore && Array.isArray(parsed.scanStore.seriesList) && parsed.scanStore.seriesList.length > 0)
+                    ? parsed.scanStore : createDefaultScanStore();
+
+                document.getElementById('currentUserBadge').textContent = `👤 ${currentAccount.username}`;
+                document.getElementById('screen-login').classList.add('hidden');
+                document.getElementById('app-main').classList.remove('hidden');
+                renderNotePageSelect();
+                loadCurrentNotePageToUI();
+                renderScanUI();
+                openScreen('launcher');
+                await pullCloudUserData(currentAccount.username);
+            }
+        }
+    };
+</script>
 </body>
 </html>
